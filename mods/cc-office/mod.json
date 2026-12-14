@@ -1,0 +1,11 @@
+{
+  "place": "none",
+  "palette": [
+    {
+      "title": "Command Center: Open Firm Office (PiP)",
+      "command": "cc-tabs.open_office",
+      "group": "Command Center",
+      "words": "office desk loft pip agents cozy firm"
+    }
+  ]
+}

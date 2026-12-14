@@ -1,0 +1,54 @@
+{
+  "place": "none",
+  "palette": [
+    {
+      "title": "Command Center: Toggle Right Inspector",
+      "command": "layout.toggle",
+      "args": { "id": "inspector" },
+      "group": "Command Center",
+      "words": "inspector drawer right panel"
+    },
+    {
+      "title": "Command Center: Toggle Top Board",
+      "command": "layout.toggle",
+      "args": { "id": "board" },
+      "group": "Command Center",
+      "words": "board list top panel"
+    },
+    {
+      "title": "Command Center: Inspector -> Review (Diff)",
+      "command": "layout.select",
+      "args": { "stack": "inspector-stack", "child": "insp-review" },
+      "group": "Command Center",
+      "words": "diff git review"
+    },
+    {
+      "title": "Command Center: Inspector -> Files",
+      "command": "layout.select",
+      "args": { "stack": "inspector-stack", "child": "insp-files" },
+      "group": "Command Center",
+      "words": "files explorer tree"
+    },
+    {
+      "title": "Command Center: Inspector -> Browser Preview",
+      "command": "layout.select",
+      "args": { "stack": "inspector-stack", "child": "insp-browser" },
+      "group": "Command Center",
+      "words": "browser localhost preview cdp"
+    },
+    {
+      "title": "Command Center: Inspector -> Metrics",
+      "command": "layout.select",
+      "args": { "stack": "inspector-stack", "child": "insp-metrics" },
+      "group": "Command Center",
+      "words": "metrics tokens context compact quota"
+    },
+    {
+      "title": "Command Center: Inspector -> Plans",
+      "command": "layout.select",
+      "args": { "stack": "inspector-stack", "child": "insp-plans" },
+      "group": "Command Center",
+      "words": "plans markdown checklist"
+    }
+  ]
+}

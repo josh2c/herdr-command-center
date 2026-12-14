@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" shape-rendering="crispEdges">
+  <!-- Ground shadow -->
+  <rect x="6" y="22" width="12" height="2" fill="#00000044"/>
+  <!-- Outer dark outline (head) -->
+  <rect x="7" y="1" width="10" height="1" fill="#111318"/>
+  <rect x="5" y="2" width="2" height="1" fill="#111318"/>
+  <rect x="17" y="2" width="2" height="1" fill="#111318"/>
+  <rect x="4" y="3" width="1" height="7" fill="#111318"/>
+  <rect x="19" y="3" width="1" height="7" fill="#111318"/>
+  <rect x="5" y="10" width="2" height="1" fill="#111318"/>
+  <rect x="17" y="10" width="2" height="1" fill="#111318"/>
+  <!-- Hair (warm chestnut with sheen) -->
+  <rect x="7" y="2" width="10" height="4" fill="#6b4226"/>
+  <rect x="5" y="3" width="14" height="3" fill="#6b4226"/>
+  <rect x="8" y="2" width="6" height="1" fill="#8b5a36"/>
+  <rect x="5" y="6" width="2" height="4" fill="#54331d"/>
+  <rect x="17" y="6" width="2" height="4" fill="#54331d"/>
+  <!-- Face -->
+  <rect x="7" y="6" width="10" height="5" fill="#ecc09c"/>
+  <rect x="7" y="10" width="10" height="1" fill="#d9a67f"/>
+  <!-- Eyes -->
+  <rect x="8" y="7" width="2" height="3" fill="#111318"/>
+  <rect x="14" y="7" width="2" height="3" fill="#111318"/>
+  <rect x="8" y="7" width="1" height="1" fill="#ffffff"/>
+  <rect x="14" y="7" width="1" height="1" fill="#ffffff"/>
+  <!-- Body outline -->
+  <rect x="5" y="11" width="14" height="1" fill="#111318"/>
+  <rect x="4" y="12" width="1" height="7" fill="#111318"/>
+  <rect x="19" y="12" width="1" height="7" fill="#111318"/>
+  <rect x="5" y="19" width="14" height="1" fill="#111318"/>
+  <!-- Startup Cobalt Oxford + Navy Vest -->
+  <rect x="5" y="12" width="14" height="7" fill="#1e3a5f"/>
+  <rect x="7" y="12" width="10" height="7" fill="#3b82f6"/>
+  <rect x="8" y="12" width="2" height="6" fill="#60a5fa"/>
+  <rect x="10" y="12" width="4" height="2" fill="#e0f2fe"/>
+  <rect x="11" y="14" width="2" height="5" fill="#1d4ed8"/>
+  <!-- Hands -->
+  <rect x="4" y="17" width="2" height="2" fill="#ecc09c"/>
+  <rect x="18" y="17" width="2" height="2" fill="#ecc09c"/>
+  <!-- Legs & Shoes -->
+  <rect x="6" y="20" width="4" height="2" fill="#1e293b"/>
+  <rect x="14" y="20" width="4" height="2" fill="#1e293b"/>
+  <rect x="6" y="22" width="4" height="1" fill="#111318"/>
+  <rect x="14" y="22" width="4" height="1" fill="#111318"/>
+</svg>

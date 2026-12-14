@@ -1,0 +1,15 @@
+{
+  "layout:command-center": {
+    "ctrl-shift-i": "layout.toggle:inspector",
+    "ctrl-shift-m": "layout.toggle:board",
+    "alt-shift-b": "cc-board.toggle_view",
+    "alt-shift-o": "cc-tabs.open_office",
+    "alt-shift-c": "cc-tabs.toggle_corner",
+    "alt-shift-r": "cc-board.refresh",
+    "alt-shift-1": { "command": "layout.select", "args": { "stack": "inspector-stack", "child": "insp-review" } },
+    "alt-shift-2": { "command": "layout.select", "args": { "stack": "inspector-stack", "child": "insp-files" } },
+    "alt-shift-3": { "command": "layout.select", "args": { "stack": "inspector-stack", "child": "insp-browser" } },
+    "alt-shift-4": { "command": "layout.select", "args": { "stack": "inspector-stack", "child": "insp-metrics" } },
+    "alt-shift-5": { "command": "layout.select", "args": { "stack": "inspector-stack", "child": "insp-plans" } }
+  }
+}

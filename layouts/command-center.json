@@ -1,0 +1,203 @@
+{
+  "id": "root",
+  "type": "column",
+  "title": "Command Center",
+  "preview": "layouts/command-center.svg",
+  "titlebar": "none",
+  "traffic_lights": [12, 12],
+  "background": "chrome",
+  "terminal_padding": [6, 12],
+  "resizable": false,
+  "link_handlers": ["cc-preview"],
+  "options": {
+    "density": {
+      "kind": "choice",
+      "label": "Density",
+      "description": "Row spacing for the Left Rail and Active Board.",
+      "default": "compact",
+      "choices": [
+        { "value": "compact", "label": "Compact (Linear)" },
+        { "value": "comfortable", "label": "Comfortable" }
+      ]
+    }
+  },
+  "children": [
+    {
+      "id": "topbar",
+      "type": "block",
+      "size": { "px": 36 },
+      "window_drag": true,
+      "content": {
+        "mod": "cc-tabs",
+        "props": { "part": "topbar" }
+      }
+    },
+    {
+      "id": "workspace",
+      "type": "row",
+      "size": { "weight": 1 },
+      "divider": {
+        "width": 1,
+        "color": "border",
+        "hover": "accent",
+        "active": "accent"
+      },
+      "children": [
+        {
+          "id": "sidebar",
+          "type": "block",
+          "size": { "px": 240 },
+          "min": 180,
+          "max": 420,
+          "content": {
+            "mod": "cc-rail"
+          }
+        },
+        {
+          "id": "center",
+          "type": "column",
+          "size": { "weight": 1 },
+          "min": 360,
+          "divider": {
+            "width": 1,
+            "color": "border",
+            "hover": "accent",
+            "active": "accent"
+          },
+          "children": [
+            {
+              "id": "board",
+              "type": "stack",
+              "size": { "weight": 2 },
+              "min": 140,
+              "active": "view-board",
+              "children": [
+                {
+                  "id": "view-board",
+                  "type": "block",
+                  "content": { "mod": "cc-board" }
+                },
+                {
+                  "id": "view-office",
+                  "type": "block",
+                  "content": { "mod": "cc-office" }
+                }
+              ]
+            },
+            {
+              "id": "terminals",
+              "type": "column",
+              "size": { "weight": 3 },
+              "min": 180,
+              "resizable": false,
+              "children": [
+                {
+                  "id": "term-tabs",
+                  "type": "block",
+                  "size": { "px": 30 },
+                  "content": {
+                    "mod": "cc-tabs",
+                    "props": { "part": "tabs" }
+                  }
+                },
+                {
+                  "id": "main",
+                  "type": "block",
+                  "size": { "weight": 1 },
+                  "background": "border",
+                  "floating": [
+                    {
+                      "id": "office-corner",
+                      "content": {
+                        "mod": "cc-office",
+                        "props": { "corner": true }
+                      },
+                      "edge": "bottom",
+                      "align": "end"
+                    }
+                  ],
+                  "content": {
+                    "tab": "active",
+                    "pane": {
+                      "gap": 1,
+                      "background": "background",
+                      "border": {
+                        "width": 1,
+                        "color": "background"
+                      },
+                      "focus": {
+                        "width": 1,
+                        "color": "accent"
+                      },
+                      "focus_lone": false,
+                      "veil": 0.15,
+                      "lone": true,
+                      "header": {
+                        "content": {
+                          "mod": "cc-pane"
+                        },
+                        "program_background": true,
+                        "height": 28
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "inspector",
+          "type": "column",
+          "size": { "px": 360 },
+          "min": 260,
+          "max": 680,
+          "resizable": false,
+          "children": [
+            {
+              "id": "inspector-bar",
+              "type": "block",
+              "size": { "px": 32 },
+              "content": {
+                "mod": "cc-inspector-bar"
+              }
+            },
+            {
+              "id": "inspector-stack",
+              "type": "stack",
+              "size": { "weight": 1 },
+              "active": "insp-review",
+              "children": [
+                {
+                  "id": "insp-review",
+                  "type": "block",
+                  "content": { "mod": "cc-review" }
+                },
+                {
+                  "id": "insp-files",
+                  "type": "block",
+                  "content": { "mod": "files", "props": { "bare": true } }
+                },
+                {
+                  "id": "insp-browser",
+                  "type": "block",
+                  "content": { "mod": "cc-preview" }
+                },
+                {
+                  "id": "insp-metrics",
+                  "type": "block",
+                  "content": { "mod": "cc-metrics" }
+                },
+                {
+                  "id": "insp-plans",
+                  "type": "block",
+                  "content": { "mod": "cc-plans" }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

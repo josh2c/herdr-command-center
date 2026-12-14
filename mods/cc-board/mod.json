@@ -1,0 +1,17 @@
+{
+  "place": "none",
+  "palette": [
+    {
+      "title": "Command Center: Toggle Board / List View",
+      "command": "cc-board.toggle_view",
+      "group": "Command Center",
+      "words": "board list table linear view"
+    },
+    {
+      "title": "Command Center: Refresh GitHub Issues & PRs",
+      "command": "cc-board.refresh",
+      "group": "Command Center",
+      "words": "github issues pull requests pr sync"
+    }
+  ]
+}

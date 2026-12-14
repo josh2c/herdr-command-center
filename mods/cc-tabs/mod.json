@@ -1,0 +1,9 @@
+{
+  "place": "none",
+  "palette": [
+    {
+      "id": "toggle_corner",
+      "title": "Toggle Attached Corner Office PiP"
+    }
+  ]
+}
