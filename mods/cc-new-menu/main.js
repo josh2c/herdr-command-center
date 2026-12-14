@@ -1,5 +1,5 @@
 import { View, div, svg, image } from "gpui-kit";
-import { h_flex, v_flex } from "gpui-base";
+import { h_flex, v_flex, InputState, Input } from "gpui-base";
 import {
   theme,
   spaces,
@@ -18,6 +18,13 @@ import {
 } from "herdr";
 
 const KNOWN = "new-menu.agents";
+const ROSTER = [
+  "Bob", "Greg", "Paul", "Sam", "Mia", "Zoe",
+  "Max", "Leo", "Ada", "Kai", "Eli", "Dan",
+  "Ben", "Ray", "Nora", "Ava",
+];
+const QUICK_NAMES = ["Bob", "Greg", "Paul", "Sam", "Mia", "Zoe"];
+const QUICK_TASKS = ["dev", "qa", "review", "bugfix", "plan", "docs"];
 
 function formatShortcut(keysStr, mac) {
   const labels = mac
@@ -89,6 +96,42 @@ function alpha(hex, aa) {
   return hex.slice(0, 7) + aa;
 }
 
+function slugify(raw, maxLen = 18) {
+  const s = String(raw || "")
+    .trim()
+    .replace(/^.*[\\/]/, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return (s || "work").slice(0, maxLen).replace(/-+$/, "");
+}
+
+function usedFirstNames() {
+  const used = new Set();
+  for (const s of spaces()) {
+    for (const t of s.tabs ?? []) {
+      if (t.named && t.name) {
+        const first = t.name.split(/[-_\s]/)[0]?.toLowerCase();
+        if (first) used.add(first);
+      }
+    }
+  }
+  for (const p of panes()) {
+    if (p.name) {
+      const first = p.name.split(/[-_\s]/)[0]?.toLowerCase();
+      if (first) used.add(first);
+    }
+  }
+  return used;
+}
+
+function pickNextName(used) {
+  for (const n of ROSTER) {
+    if (!used.has(n.toLowerCase())) return n;
+  }
+  return ROSTER[0];
+}
+
 export default class CCNewMenu extends View {
   init(p, cx) {
     const activeMachine = spaces().find((s) => s.active)?.machine ?? "";
@@ -97,11 +140,46 @@ export default class CCNewMenu extends View {
     this.agents = shared(KNOWN)?.[this.machine] ?? [];
     this.failed = false;
     this.loadSeq = 0;
+
+    const used = usedFirstNames();
+    this.selectedName = pickNextName(used);
+    this.selectedTask = "dev";
+    this.project = slugify(this.targetSpace()?.name || this.targetSpace()?.folder || "work");
+    this.customEdited = false;
+    this.sessionName = this.suggestedName();
+
+    this.nameInput = InputState.new({ placeholder: "Name-project-task (e.g. Greg-qa-auth)" });
+    this.nameInput.set_value(this.sessionName);
+    this.nameInput.on("change", (_e, cx) => {
+      const next = this.nameInput.value();
+      if (next !== this.sessionName) {
+        this.sessionName = next;
+        this.customEdited = true;
+        cx.notify();
+      }
+    });
+    this.nameInput.on("submit", (_e, cx) => {
+      this.nameInput.blur();
+      this.handle.focus();
+      cx.notify();
+    });
+
     this.handle = cx.focus_handle();
     this.handle.focus();
     if (checking()) return;
     this.loadAgents(this.machine, cx);
     this.loadMachines(cx);
+  }
+
+  suggestedName() {
+    return `${this.selectedName}-${this.project}-${this.selectedTask}`;
+  }
+
+  applySuggested(cx) {
+    this.customEdited = false;
+    this.sessionName = this.suggestedName();
+    this.nameInput.set_value(this.sessionName);
+    cx.notify();
   }
 
   loadMachines(cx) {
@@ -141,6 +219,12 @@ export default class CCNewMenu extends View {
     const next = machine ?? "";
     if (next === this.machine) return;
     this.machine = next;
+    const sp = this.targetSpace();
+    this.project = slugify(sp?.name || sp?.folder || (next || "work"));
+    if (!this.customEdited) {
+      this.sessionName = this.suggestedName();
+      this.nameInput.set_value(this.sessionName);
+    }
     this.loadAgents(next, cx);
   }
 
@@ -155,7 +239,7 @@ export default class CCNewMenu extends View {
     const t = theme();
     return h_flex()
       .id(id)
-      .h(31)
+      .h(30)
       .px(9)
       .gap(10)
       .rounded(7)
@@ -178,6 +262,8 @@ export default class CCNewMenu extends View {
     const t = theme();
     const space = this.targetSpace();
     const where = this.machine ?? "";
+    const used = usedFirstNames();
+    const finalName = this.sessionName.trim() || this.suggestedName();
 
     const remoteNames = [
       ...new Set([
@@ -189,13 +275,21 @@ export default class CCNewMenu extends View {
     const showSwitcher = remoteNames.length > 0;
 
     const openTerminal = () => {
-      if (space) run("tab.new", { space: space.id });
-      else run("space.new", { machine: where });
+      if (space) run("tab.new", { space: space.id, name: finalName });
+      else run("space.new", { machine: where, tab: finalName });
     };
 
     const startAgent = (agent) => {
-      if (space) run("tab.new", { space: space.id, argv: agent.run });
-      else run("space.new", { machine: where, argv: agent.run });
+      let argv = Array.isArray(agent.run) ? [...agent.run] : agent.run;
+      if (
+        Array.isArray(argv) &&
+        (agent.key === "claude" || argv[0] === "claude") &&
+        !argv.includes("--name")
+      ) {
+        argv = [...argv, "--name", finalName];
+      }
+      if (space) run("tab.new", { space: space.id, name: finalName, argv });
+      else run("space.new", { machine: where, tab: finalName, argv });
     };
 
     const installed = this.agents.filter((a) => a.installed);
@@ -203,40 +297,39 @@ export default class CCNewMenu extends View {
       ? installed
       : [...installed, ...this.agents.filter((a) => !a.installed).slice(0, 2)];
 
-    const switcherH = showSwitcher ? 34 : 0;
+    const switcherH = showSwitcher ? 30 : 0;
+    const namingH = 98;
     const totalH = Math.min(
-      525,
-      167 + switcherH + Math.max(1, choices.length + (this.failed ? 1 : 0)) * 31
+      620,
+      166 + switcherH + namingH + Math.max(1, choices.length + (this.failed ? 1 : 0)) * 30
     );
 
-    const machinePill = (id, label, value) => {
-      const active = where === value;
-      return div()
+    const pill = (id, label, active, dimmed, onClick) =>
+      div()
         .id(id)
-        .h(22)
-        .px(8)
+        .h(20)
+        .px(6)
         .flex()
         .items_center()
-        .rounded(5)
-        .text_size(11)
+        .rounded(4)
+        .text_size(10)
         .font_semibold()
         .cursor_pointer()
-        .bg(active ? alpha(t.accent, "28") : t.surface)
+        .bg(active ? alpha(t.accent, "2a") : t.surface)
         .border(1)
         .border_color(active ? t.accent : t.border)
-        .text_color(active ? t.accent : t.muted)
-        .hover((s) => s.bg(active ? alpha(t.accent, "36") : t.hover))
-        .on_click((_e, cx) => this.selectMachine(value, cx))
+        .text_color(active ? t.accent : dimmed ? t.dim : t.muted)
+        .hover((s) => s.bg(active ? alpha(t.accent, "3a") : t.hover))
+        .on_click(onClick)
         .child(label);
-    };
 
     return v_flex()
       .min_h(0)
       .w_full()
       .h(totalH)
       .bg(t.popover)
-      .p(5)
-      .text_size(12.8)
+      .p(6)
+      .text_size(12.5)
       .id("cc-new-menu")
       .track_focus(this.handle)
       .on_key_down((e) => {
@@ -250,18 +343,116 @@ export default class CCNewMenu extends View {
         el.child(
           h_flex()
             .flex_none()
-            .px(6)
-            .pt(2)
+            .px(4)
+            .pt(1)
             .pb(6)
             .gap(4)
             .items_center()
             .child(div().text_size(10.5).text_color(t.dim).child("On:"))
-            .child(machinePill("cc-nm-local", "This computer", ""))
+            .child(
+              pill("cc-nm-local", "This computer", where === "", false, (_e, cx) =>
+                this.selectMachine("", cx)
+              )
+            )
             .children(
-              remoteNames.map((m) => machinePill(`cc-nm-${m}`, m, m))
+              remoteNames.map((m) =>
+                pill(`cc-nm-${m}`, m, where === m, false, (_e, cx) =>
+                  this.selectMachine(m, cx)
+                )
+              )
             )
         )
       )
+      .child(
+        v_flex()
+          .flex_none()
+          .px(4)
+          .pb(6)
+          .gap(5)
+          .child(
+            h_flex()
+              .items_center()
+              .justify_between()
+              .child(
+                div()
+                  .text_size(10.5)
+                  .font_semibold()
+                  .text_color(t.dim)
+                  .child("Session name (Name-Project-Task)")
+              )
+              .child(
+                div()
+                  .id("cc-nm-next-free")
+                  .text_size(10)
+                  .text_color(t.accent)
+                  .cursor_pointer()
+                  .hover((s) => s.text_color(t.foreground))
+                  .on_click((_e, cx) => {
+                    const idx = ROSTER.indexOf(this.selectedName);
+                    this.selectedName = ROSTER[(idx + 1) % ROSTER.length];
+                    this.applySuggested(cx);
+                  })
+                  .child("Shuffle ↻")
+              )
+          )
+          .child(
+            div()
+              .w_full()
+              .px(7)
+              .py(4)
+              .rounded(5)
+              .bg(t.surface)
+              .border(1)
+              .border_color(alpha(t.accent, "88"))
+              .child(
+                Input.new(this.nameInput)
+                  .w_full()
+                  .text_size(11.5)
+                  .text_color(t.foreground)
+              )
+          )
+          .child(
+            h_flex()
+              .gap(3)
+              .items_center()
+              .children(
+                QUICK_NAMES.map((n) => {
+                  const isTaken = used.has(n.toLowerCase());
+                  const isSel = !this.customEdited && this.selectedName === n;
+                  return pill(
+                    `cc-nm-name-${n}`,
+                    isTaken ? `${n}·` : n,
+                    isSel,
+                    isTaken,
+                    (_e, cx) => {
+                      this.selectedName = n;
+                      this.applySuggested(cx);
+                    }
+                  );
+                })
+              )
+          )
+          .child(
+            h_flex()
+              .gap(3)
+              .items_center()
+              .children(
+                QUICK_TASKS.map((tk) =>
+                  pill(
+                    `cc-nm-task-${tk}`,
+                    tk,
+                    !this.customEdited && this.selectedTask === tk,
+                    false,
+                    (_e, cx) => {
+                      this.selectedTask = tk;
+                      this.applySuggested(cx);
+                    }
+                  )
+                )
+              )
+          )
+      )
+      .child(div().h(1).mx(4).mb(4).bg(t.border))
       .child(
         this.row(
           "terminal",
@@ -271,7 +462,7 @@ export default class CCNewMenu extends View {
           shortcut("tab.new")
         )
       )
-      .child(div().px(9).pt(8).pb(4).text_size(11).text_color(t.dim).child("Start an agent"))
+      .child(div().px(9).pt(7).pb(3).text_size(11).text_color(t.dim).child("Start an agent"))
       .child(
         v_flex()
           .flex_1()
@@ -311,14 +502,7 @@ export default class CCNewMenu extends View {
           "space",
           div().w(14).child("+"),
           "New space",
-          () => {
-            setShared("cc.pendingNewSpace", {
-              beforeIds: spaces().map((s) => s.id),
-              machine: where,
-              at: Date.now(),
-            });
-            run("space.new", { machine: where });
-          },
+          () => run("space.new", { machine: where }),
           shortcut("space.new")
         )
       )

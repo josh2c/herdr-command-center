@@ -1238,8 +1238,8 @@ export default class CommandRail extends View {
               openOverlay({
                 mod: "cc-new-menu",
                 kind: "popup",
-                width: 264,
-                height: 536,
+                width: 310,
+                height: 620,
                 props: { machine: "" },
               })
             )
