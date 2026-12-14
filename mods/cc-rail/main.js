@@ -759,8 +759,8 @@ export default class CommandRail extends View {
     openOverlay({
       mod: "cc-rail",
       kind: "popup",
-      width: 210,
-      height: 122,
+      width: 216,
+      height: 162,
       props: {
         spaceMenu: true,
         spaceId: space.id,
@@ -813,6 +813,15 @@ export default class CommandRail extends View {
       },
     ];
 
+    const currentColor = shared("space.colors")?.[m.spaceId] ?? null;
+    const setColor = (col) => {
+      const next = { ...(shared("space.colors") ?? {}) };
+      if (col) next[m.spaceId] = col;
+      else delete next[m.spaceId];
+      setShared("space.colors", next);
+      close();
+    };
+
     return v_flex()
       .id("cc-space-menu")
       .track_focus(this.menuFocus)
@@ -853,6 +862,39 @@ export default class CommandRail extends View {
                 .child(row)
             : row;
         })
+      )
+      .child(div().h(1).mx(4).my(4).bg(t.border))
+      .child(
+        h_flex()
+          .px(8)
+          .py(4)
+          .gap(6)
+          .items_center()
+          .children(
+            AVATAR_PALETTE.slice(0, 6).map((hex, idx) =>
+              div()
+                .id(`cc-sm-col-${idx}`)
+                .size(16)
+                .rounded_full()
+                .bg(hex)
+                .border(2)
+                .border_color(currentColor === hex ? t.foreground : "#00000000")
+                .cursor_pointer()
+                .on_click(() => setColor(hex))
+            )
+          )
+          .child(
+            div()
+              .id("cc-sm-col-reset")
+              .ml(2)
+              .text_size(10)
+              .text_color(t.dim)
+              .hover((s) => s.text_color(t.foreground))
+              .cursor_pointer()
+              .tooltip("Reset to default color")
+              .on_click(() => setColor(null))
+              .child("Auto")
+          )
       );
   }
 

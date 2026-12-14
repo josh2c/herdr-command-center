@@ -481,6 +481,99 @@ export default class CommandBoard extends View {
               .child(div().w(7).h(3).rounded(1).bg(t.accent))
           )
           .child(
+            h_flex()
+              .h(20)
+              .p(1)
+              .gap(1)
+              .items_center()
+              .rounded(3)
+              .bg(t.chrome)
+              .border(1)
+              .border_color(t.border)
+              .child(
+                div()
+                  .id("cc-board-view-cards")
+                  .h(16)
+                  .px(6)
+                  .flex()
+                  .items_center()
+                  .rounded(2)
+                  .text_size(9.5)
+                  .font_semibold()
+                  .cursor_pointer()
+                  .bg(mode === "board" ? t.selected : "#00000000")
+                  .text_color(mode === "board" ? t.foreground : t.dim)
+                  .hover((s) => s.text_color(t.foreground))
+                  .on_click(() => setShared("cc.board.view", "board"))
+                  .child("Cards")
+              )
+              .child(
+                div()
+                  .id("cc-board-view-table")
+                  .h(16)
+                  .px(6)
+                  .flex()
+                  .items_center()
+                  .rounded(2)
+                  .text_size(9.5)
+                  .font_semibold()
+                  .cursor_pointer()
+                  .bg(mode === "list" ? t.selected : "#00000000")
+                  .text_color(mode === "list" ? t.foreground : t.dim)
+                  .hover((s) => s.text_color(t.foreground))
+                  .on_click(() => setShared("cc.board.view", "list"))
+                  .child("Table")
+              )
+          )
+          .child(
+            (() => {
+              const scope = shared("cc.board.scope") ?? "all";
+              return h_flex()
+                .h(20)
+                .p(1)
+                .gap(1)
+                .items_center()
+                .rounded(3)
+                .bg(t.chrome)
+                .border(1)
+                .border_color(t.border)
+                .child(
+                  div()
+                    .id("cc-board-scope-space")
+                    .h(16)
+                    .px(6)
+                    .flex()
+                    .items_center()
+                    .rounded(2)
+                    .text_size(9.5)
+                    .font_semibold()
+                    .cursor_pointer()
+                    .bg(scope === "space" ? t.selected : "#00000000")
+                    .text_color(scope === "space" ? t.foreground : t.dim)
+                    .hover((s) => s.text_color(t.foreground))
+                    .on_click(() => setShared("cc.board.scope", "space"))
+                    .child("This Space")
+                )
+                .child(
+                  div()
+                    .id("cc-board-scope-all")
+                    .h(16)
+                    .px(6)
+                    .flex()
+                    .items_center()
+                    .rounded(2)
+                    .text_size(9.5)
+                    .font_semibold()
+                    .cursor_pointer()
+                    .bg(scope !== "space" ? t.selected : "#00000000")
+                    .text_color(scope !== "space" ? t.foreground : t.dim)
+                    .hover((s) => s.text_color(t.foreground))
+                    .on_click(() => setShared("cc.board.scope", "all"))
+                    .child("All")
+                );
+            })()
+          )
+          .child(
             div()
               .text_size(9.5)
               .text_color(t.dim)
@@ -526,40 +619,6 @@ export default class CommandBoard extends View {
         h_flex()
           .gap(5)
           .items_center()
-          .child(
-            h_flex()
-              .id("cc-new-worktree-btn")
-              .h(22)
-              .px(7)
-              .gap(4)
-              .items_center()
-              .rounded(5)
-              .bg(t.chrome)
-              .border(1)
-              .border_color(t.border)
-              .text_size(10.5)
-              .text_color(t.muted)
-              .hover((s) => s.bg(t.hover).text_color(t.foreground))
-              .cursor_pointer()
-              .tooltip("Create a new ad-hoc Git worktree & launch selected agent")
-              .on_click(() => {
-                openOverlay({
-                  mod: "worktree",
-                  kind: "dialog",
-                  width: 440,
-                  height: 260,
-                  props: {
-                    space: loc.space?.id,
-                    folder: loc.cwd,
-                    machine: loc.machine,
-                    action: "new",
-                    argv: chosen.run,
-                  },
-                });
-              })
-              .child(svg("mods/workspace-chrome/plus.svg").size(10))
-              .child("Worktree")
-          )
           .child(
             h_flex()
               .id("cc-spawn-agent-picker")

@@ -504,11 +504,13 @@ export default class FirmOffice extends View {
     setShared("cc.office.big", next);
     if (next) {
       run("layout.show", { id: "board" });
+      run("layout.show", { id: "terminals" });
       run("layout.select", { stack: "board", child: "view-office" });
       run("layout.hide", { id: "inspector" });
       run("layout.resize", { id: "board", weight: 7 });
       run("layout.resize", { id: "terminals", weight: 3 });
     } else {
+      run("layout.show", { id: "terminals" });
       run("layout.resize", { id: "board", weight: 2 });
       run("layout.resize", { id: "terminals", weight: 3 });
     }
