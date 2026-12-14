@@ -156,7 +156,7 @@ const LOUNGE_SPOTS = [
 
 const NOISE_LINE = /^[\s─━═\-_=│┃┌┐└┘├┤┬┴┼╭╮╰╯•·>*$❯›%#]*$/;
 const STATUS_FOOTER =
-  /(?:^(?:esc to cancel|ctrl\+c|shift\+tab|press enter|type your message|bypass permissions|accept edits|auto\s*[·•]|\?\s*for shortcuts)|auto mode on\s*\(shift\+tab|Press up to edit queued messages|Navigate\s*[·•])/i;
+  /(?:^(?:esc to cancel|ctrl\+c|shift\+tab|press enter|press ctrl\+c|type your message|bypass permissions|accept edits|auto\s*[·•]|\?\s*for shortcuts|[└╰]?\s*Tip:|↑\/↓\s*Navigate|[❯›>\s]*\d+\.\s+(?:Yes|No|Allow|Deny|Cancel|Reject|Skip|Always|Once|Edit|Tell|Approve|Don't)\b)|auto mode on\s*\(shift\+tab|Press up to edit queued messages|Navigate\s*[·•]|tab\s+Amend|ctrl\+g\s+edit)/i;
 
 function alpha(color, aa) {
   if (typeof color !== "string" || !color.startsWith("#")) return color;
