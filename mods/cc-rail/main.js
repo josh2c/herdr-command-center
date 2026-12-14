@@ -233,6 +233,12 @@ export default class CommandRail extends View {
       this.menuFocus.focus();
       return;
     }
+    if (p.spaceMenu) {
+      this.spaceMenu = p;
+      this.menuFocus = cx.focus_handle();
+      this.menuFocus.focus();
+      return;
+    }
 
     this.repos = new RepoTracker(cx);
     this.scroll = ScrollHandle.new();
@@ -747,6 +753,107 @@ export default class CommandRail extends View {
         isShell,
       },
     });
+  }
+
+  openSpaceMenu(space) {
+    openOverlay({
+      mod: "cc-rail",
+      kind: "popup",
+      width: 210,
+      height: 122,
+      props: {
+        spaceMenu: true,
+        spaceId: space.id,
+        machine: space.machine ?? "",
+      },
+    });
+  }
+
+  renderSpaceMenu(t) {
+    const m = this.spaceMenu;
+    const close = () => closeOverlay(m.overlay);
+    const items = [
+      {
+        id: "new-term",
+        label: "New terminal / agent",
+        icon: "plus",
+        action: () => {
+          close();
+          openOverlay({
+            mod: "cc-new-menu",
+            kind: "popup",
+            width: 310,
+            height: 560,
+            props: {
+              machine: m.machine ?? "",
+              space: m.spaceId,
+            },
+          });
+        },
+      },
+      {
+        id: "rename",
+        label: "Rename space",
+        icon: "edit",
+        action: () => {
+          close();
+          run("space.rename", { id: m.spaceId });
+        },
+      },
+      {
+        id: "close",
+        label: "Close space",
+        icon: "x",
+        separated: true,
+        danger: true,
+        action: () => {
+          close();
+          run("space.close", { id: m.spaceId });
+        },
+      },
+    ];
+
+    return v_flex()
+      .id("cc-space-menu")
+      .track_focus(this.menuFocus)
+      .w_full()
+      .min_h(0)
+      .p(5)
+      .bg(t.popover)
+      .text_size(12.5)
+      .on_key_down((e, cx) => {
+        if (e.key === "escape") {
+          close();
+          cx.stop_propagation();
+        }
+      })
+      .children(
+        items.map((item) => {
+          const row = h_flex()
+            .id(`cc-sm-${item.id}`)
+            .h(29)
+            .px(8)
+            .gap(8)
+            .rounded(6)
+            .items_center()
+            .text_color(item.danger ? t.blocked : t.foreground)
+            .hover((s) => s.bg(t.selected))
+            .cursor_pointer()
+            .on_click(item.action)
+            .child(
+              svg(`mods/workspace-chrome/${item.icon}.svg`)
+                .size(13)
+                .flex_none()
+                .text_color(item.danger ? t.blocked : t.muted)
+            )
+            .child(div().flex_1().child(item.label));
+          return item.separated
+            ? v_flex()
+                .child(div().h(1).mx(4).my(4).bg(t.border))
+                .child(row)
+            : row;
+        })
+      );
   }
 
   renderAgentMenu(t) {
@@ -1306,6 +1413,7 @@ export default class CommandRail extends View {
   render(cx) {
     const t = theme();
     if (this.agentMenu) return this.renderAgentMenu(t);
+    if (this.spaceMenu) return this.renderSpaceMenu(t);
     const compact = (layoutOptions().density ?? "compact") === "compact";
     const now = Date.now();
     const spaceList = spaces();
@@ -1656,13 +1764,7 @@ export default class CommandRail extends View {
               })
               .on_mouse_down("right", (_e, cx) => {
                 cx.stop_propagation();
-                openOverlay({
-                  mod: "sheet-side",
-                  kind: "popup",
-                  width: 216,
-                  height: 260,
-                  props: { menu: "space", space: space.id },
-                });
+                this.openSpaceMenu(space);
               })
               .when(!isLinked, (el) =>
                 el.child(letterAvatar(displayName, avatarCol, 19))
@@ -1743,16 +1845,10 @@ export default class CommandRail extends View {
                     .font_bold()
                     .text_color(t.muted)
                     .hover((s) => s.bg(t.raised).text_color(t.foreground))
-                    .tooltip("Space actions (Rename, Worktree, Color, Close)")
+                    .tooltip("Space actions (New Terminal, Rename, Close)")
                     .on_click((_e, cx) => {
                       cx.stop_propagation();
-                      openOverlay({
-                        mod: "sheet-side",
-                        kind: "popup",
-                        width: 216,
-                        height: 260,
-                        props: { menu: "space", space: space.id },
-                      });
+                      this.openSpaceMenu(space);
                     })
                     .child("⋮")
                 )

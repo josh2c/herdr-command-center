@@ -135,7 +135,14 @@ function pickNextName(used) {
 export default class CCNewMenu extends View {
   init(p, cx) {
     const activeMachine = spaces().find((s) => s.active)?.machine ?? "";
-    this.machine = typeof p?.machine === "string" ? p.machine : activeMachine;
+    this.requestedSpaceId = typeof p?.space === "string" ? p.space : null;
+    const requestedSpace = this.requestedSpaceId
+      ? spaces().find((s) => s.id === this.requestedSpaceId)
+      : null;
+    this.machine =
+      typeof p?.machine === "string"
+        ? p.machine
+        : requestedSpace?.machine ?? activeMachine;
     this.remoteMachines = [];
     this.agents = shared(KNOWN)?.[this.machine] ?? [];
     this.failed = false;
@@ -231,6 +238,12 @@ export default class CCNewMenu extends View {
   targetSpace() {
     const where = this.machine ?? "";
     const all = spaces();
+    if (this.requestedSpaceId) {
+      const exact = all.find(
+        (s) => s.id === this.requestedSpaceId && (s.machine ?? "") === where
+      );
+      if (exact) return exact;
+    }
     const onMachine = all.filter((s) => (s.machine ?? "") === where);
     return onMachine.find((s) => s.active) ?? onMachine[0] ?? null;
   }
@@ -300,8 +313,8 @@ export default class CCNewMenu extends View {
     const switcherH = showSwitcher ? 30 : 0;
     const namingH = 98;
     const totalH = Math.min(
-      620,
-      166 + switcherH + namingH + Math.max(1, choices.length + (this.failed ? 1 : 0)) * 30
+      560,
+      106 + switcherH + namingH + Math.max(1, choices.length + (this.failed ? 1 : 0)) * 30
     );
 
     const pill = (id, label, active, dimmed, onClick) =>
@@ -504,48 +517,6 @@ export default class CCNewMenu extends View {
           "New space",
           () => run("space.new", { machine: where }),
           shortcut("space.new")
-        )
-      )
-      .child(
-        this.row(
-          "worktree",
-          svg("mods/workspace-chrome/branch.svg").size(14),
-          "New worktree…",
-          () =>
-            openOverlay({
-              mod: "worktree",
-              kind: "dialog",
-              width: 460,
-              height: 280,
-              props: {
-                space: space?.id,
-                folder: panes().find((p) => p.focused)?.cwd,
-                action: "new",
-              },
-            }),
-          "",
-          Boolean(space)
-        )
-      )
-      .child(
-        this.row(
-          "worktree-open",
-          svg("mods/workspace-chrome/branch.svg").size(14),
-          "Open worktree…",
-          () =>
-            openOverlay({
-              mod: "worktree",
-              kind: "dialog",
-              width: 560,
-              height: 480,
-              props: {
-                space: space?.id,
-                folder: panes().find((p) => p.focused)?.cwd,
-                action: "open",
-              },
-            }),
-          "",
-          Boolean(space)
         )
       );
   }

@@ -124,7 +124,7 @@ export default class CommandTabs extends View {
     } else if (mode === "split") {
       run("layout.show", { id: "board" });
       run("layout.show", { id: "terminals" });
-      run("layout.select", { stack: "board", child: "view-office" });
+      run("layout.select", { stack: "board", child: "view-board" });
       run("layout.resize", { id: "board", weight: 2 });
       run("layout.resize", { id: "terminals", weight: 3 });
     } else if (mode === "terminal") {
@@ -319,8 +319,10 @@ export default class CommandTabs extends View {
 
     const currentMode = boardHidden
       ? "terminal"
-      : termsHidden
+      : boardActive === "view-office"
       ? "office"
+      : termsHidden
+      ? "board"
       : "split";
 
     const cornerOn = shared("cc.office.corner") === true;
@@ -392,11 +394,12 @@ export default class CommandTabs extends View {
           !sidebarHidden
         )
       )
-      // Mode switcher: TERMINAL | SPLIT | OFFICE
+      // Mode switcher: TERMINAL | BOARD | SPLIT | OFFICE
       .child(
         this.groupBox(t, [
           this.segBtn(t, "cc-mode-terminal", "TERMINAL", currentMode === "terminal", () => this.setWorkspaceMode("terminal"), "Full-screen Terminals"),
-          this.segBtn(t, "cc-mode-split", "SPLIT", currentMode === "split", () => this.setWorkspaceMode("split"), "Office + Terminals split"),
+          this.segBtn(t, "cc-mode-board", "BOARD", currentMode === "board", () => this.setWorkspaceMode("board"), "Full-screen Board / Linear Table"),
+          this.segBtn(t, "cc-mode-split", "SPLIT", currentMode === "split", () => this.setWorkspaceMode("split"), "40/60 Board + Terminals"),
           this.segBtn(t, "cc-mode-office", "OFFICE", currentMode === "office", () => this.setWorkspaceMode("office"), "Full-screen Firm Office & Roster"),
         ])
       )
