@@ -650,7 +650,7 @@ export default class FirmOffice extends View {
     };
 
     return h_flex()
-      .h(30)
+      .h(28)
       .flex_none()
       .px(8)
       .gap(8)
@@ -665,22 +665,27 @@ export default class FirmOffice extends View {
           .items_center()
           .child(
             h_flex()
-              .p(2)
-              .gap(2)
-              .rounded(5)
+              .h(20)
+              .px(7)
+              .gap(5)
+              .flex_none()
+              .items_center()
+              .rounded(2)
               .bg(t.chrome)
               .border(1)
               .border_color(t.border)
-              .child(viewBtn("board", "Board"))
-              .child(viewBtn("list", "List"))
-              .child(viewBtn("office", "Office"))
+              .text_size(9.5)
+              .font_semibold()
+              .text_color(t.foreground)
+              .child("THE FIRM")
+              .child(div().w(7).h(3).rounded(1).bg(t.accent))
           )
           .child(
             div()
-              .text_size(11)
+              .text_size(9.5)
               .text_color(t.dim)
               .child(
-                `${counts.working} Bullpen · ${counts.blocked} Partner Review · ${counts.lounge} Lounge`
+                `${counts.working} BULLPEN · ${counts.blocked} PARTNER REVIEW · ${counts.lounge} LOUNGE`
               )
           )
       )

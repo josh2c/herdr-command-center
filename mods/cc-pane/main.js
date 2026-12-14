@@ -281,11 +281,13 @@ export default class CommandPaneHeader extends View {
     return h_flex()
       .id(`cc-pane-head-${pane}`)
       .size_full()
-      .px(12)
+      .px(10)
       .gap(7)
       .items_center()
-      .when(!background, (el) => el.bg(t.background))
-      .text_size(12)
+      .when(!background, (el) => el.bg(t.surface))
+      .border_b(1)
+      .border_color(t.border)
+      .text_size(10.5)
       .on_hover((hovered, cx) => {
         this.hovered = hovered;
         cx.notify();
@@ -294,13 +296,25 @@ export default class CommandPaneHeader extends View {
       .when(Boolean(pic), (el) =>
         el.child(div().flex_none().opacity(p.focused || background ? 1 : 0.65).child(pic))
       )
+      .when(showProgPill, (row) =>
+        row
+          .child(
+            div()
+              .flex_none()
+              .text_size(10)
+              .font_semibold()
+              .text_color(p.focused ? t.foreground : t.muted)
+              .child(progName.toUpperCase())
+          )
+          .child(div().w(7).h(3).flex_none().rounded(1).bg(p.focused ? t.accent : t.dim))
+      )
       .child(
         div()
           .id(`cc-pane-title-${pane}`)
           .flex_none()
           .truncate()
-          .max_w(240)
-          .font_medium()
+          .max_w(220)
+          .font_semibold()
           .text_color(p.focused ? t.foreground : t.muted)
           .tooltip("Double-click to rename terminal (syncs to Herdr Mobile)")
           .on_mouse_down("left", (e, cx) => {
@@ -309,36 +323,23 @@ export default class CommandPaneHeader extends View {
               triggerRename();
             }
           })
-          .child(displayName)
-      )
-      .when(showProgPill, (row) =>
-        row.child(
-          div()
-            .flex_none()
-            .px(5)
-            .h(16)
-            .flex()
-            .items_center()
-            .rounded(4)
-            .bg(alpha(t.dim, "22"))
-            .text_size(9.5)
-            .text_color(t.dim)
-            .child(progName)
-        )
+          .child(displayName.toUpperCase())
       )
       .when(p.zoomed, (el) =>
         el.child(
           h_flex()
             .id(`cc-ph-zoomed-${pane}`)
             .flex_none()
-            .h(19)
+            .h(18)
             .px(6)
             .gap(4)
             .items_center()
-            .rounded(5)
+            .rounded(2)
             .bg(alpha(t.accent, "24"))
-            .text_size(10.5)
-            .font_medium()
+            .border(1)
+            .border_color(alpha(t.accent, "66"))
+            .text_size(9.5)
+            .font_semibold()
             .text_color(t.accent)
             .cursor_pointer()
             .tooltip("Show all panes")
@@ -346,8 +347,8 @@ export default class CommandPaneHeader extends View {
               cx.stop_propagation();
               run("pane.zoom", { pane });
             })
-            .child(svg("mods/pane/unzoom.svg").size(11))
-            .child(`Zoomed · ${sameTabCount}`)
+            .child(svg("mods/pane/unzoom.svg").size(10))
+            .child(`ZOOMED · ${sameTabCount}`)
         )
       )
       .child(
@@ -355,9 +356,18 @@ export default class CommandPaneHeader extends View {
           .flex_1()
           .min_w(0)
           .truncate()
-          .text_size(11)
+          .text_size(10)
           .text_color(t.dim)
           .child(p.branch ? `${shortFolder(p.cwd)} · ${p.branch}` : shortFolder(p.cwd))
+      )
+      .when(Boolean(p.terminal) && !this.hovered, (el) =>
+        el.child(
+          div()
+            .flex_none()
+            .text_size(9.5)
+            .text_color(t.dim)
+            .child(String(p.terminal).toUpperCase())
+        )
       )
       .when(st === "working", (el) =>
         el.child(
@@ -373,19 +383,24 @@ export default class CommandPaneHeader extends View {
           div()
             .flex_none()
             .px(6)
-            .h(17)
+            .h(16)
             .flex()
             .items_center()
-            .rounded(4)
+            .rounded(2)
             .bg(alpha(t.blocked, "26"))
-            .text_size(10)
+            .border(1)
+            .border_color(alpha(t.blocked, "88"))
+            .text_size(9)
             .font_semibold()
             .text_color(t.blocked)
-            .child("Needs you")
+            .child("NEEDS YOU")
         )
       )
       .when(st === "done", (el) =>
-        el.child(div().size(6).flex_none().rounded_full().bg(t.done))
+        el.child(div().size(6).flex_none().rounded(1).bg(t.done))
+      )
+      .when(!st || st === "idle", (el) =>
+        el.child(div().size(5).flex_none().rounded_full().bg(p.focused ? t.muted : t.dim))
       )
       .when(this.hovered, (el) =>
         el

@@ -146,17 +146,19 @@ function appIcon(program, size, color) {
     : image(program.icon).size(size).flex_none();
 }
 
-function letterAvatar(name, color, size = 18, badgeProgram = null, badgeBorder = "#14161a") {
+function letterAvatar(name, color, size = 18, badgeProgram = null, badgeBorder = "#0e1116") {
   const tile = h_flex()
     .size(size)
     .flex_none()
-    .rounded(5)
-    .bg(color)
+    .rounded(2)
+    .bg(alpha(color, "22"))
+    .border(1)
+    .border_color(alpha(color, "88"))
     .items_center()
     .justify_center()
-    .text_size(size <= 18 ? 10 : 11)
+    .text_size(size <= 18 ? 9.5 : 10)
     .font_bold()
-    .text_color("#ffffff")
+    .text_color(color)
     .child(spaceAvatarGlyph(name));
 
   if (!badgeProgram?.icon) return tile;
@@ -991,92 +993,120 @@ export default class CommandRail extends View {
     const activeSpace = spaces().find((s) => s.active);
     const machine = activeSpace?.machine ?? null;
     const isDark = settings().dark !== false;
+    const agentCount = agents().length;
     const { app, mode } = updates();
     const hasUpdate = Boolean(
       app.ready || (app.available && !(mode === "auto" && app.downloading))
     );
 
-    return h_flex()
-      .h(30)
+    const actionRow = (id, iconPath, label, onClick, badge = false) =>
+      h_flex()
+        .id(id)
+        .h(24)
+        .px(10)
+        .gap(8)
+        .items_center()
+        .text_size(9.5)
+        .font_medium()
+        .text_color(t.muted)
+        .hover((s) => s.bg(t.hover).text_color(t.foreground))
+        .cursor_pointer()
+        .on_click(onClick)
+        .child(svg(iconPath).size(11).flex_none().text_color(t.dim))
+        .child(div().flex_1().min_w(0).truncate().child(label))
+        .when(badge, (el) => el.child(div().size(5).rounded_full().bg(t.accent)));
+
+    return v_flex()
       .flex_none()
-      .px(8)
-      .gap(4)
-      .items_center()
-      .justify_between()
+      .bg(t.chrome)
       .border_t(1)
       .border_color(t.border)
       .child(
-        h_flex()
-          .id("cc-rail-machine")
-          .h(24)
-          .flex_1()
-          .min_w(0)
-          .px(6)
-          .gap(6)
-          .items_center()
-          .rounded(5)
-          .text_size(11.5)
-          .text_color(t.muted)
-          .hover((s) => s.bg(t.hover).text_color(t.foreground))
-          .cursor_pointer()
-          .on_click(() =>
-            openOverlay({
-              mod: "sheet-side",
-              kind: "popup",
-              width: 220,
-              height: 320,
-              props: { menu: "machines" },
-            })
+        v_flex()
+          .py(4)
+          .gap(1)
+          .child(
+            actionRow("cc-act-new-space", "mods/workspace-chrome/folder.svg", "NEW SPACE", (_e, cx) =>
+              this.startNewSpace("", cx)
+            )
           )
           .child(
-            svg(`mods/workspace-chrome/${machine ? "server" : "monitor"}.svg`)
-              .size(13)
-              .flex_none()
-          )
-          .child(div().min_w(0).truncate().child(machine ?? "This computer"))
-      )
-      .child(
-        h_flex()
-          .id("cc-rail-theme")
-          .h(22)
-          .px(6)
-          .flex_none()
-          .items_center()
-          .justify_center()
-          .rounded(5)
-          .text_size(10.5)
-          .text_color(t.dim)
-          .hover((s) => s.bg(t.hover).text_color(t.foreground))
-          .cursor_pointer()
-          .tooltip(isDark ? "Switch to Light theme" : "Switch to Dark theme")
-          .on_click((_e, cx) => this.toggleTheme(cx))
-          .child(isDark ? "Light" : "Dark")
-      )
-      .child(
-        h_flex()
-          .id("cc-rail-settings")
-          .relative()
-          .size(24)
-          .flex_none()
-          .items_center()
-          .justify_center()
-          .rounded(5)
-          .text_color(t.dim)
-          .hover((s) => s.bg(t.hover).text_color(t.foreground))
-          .cursor_pointer()
-          .tooltip("Settings")
-          .on_click(() => run("app.settings"))
-          .child(svg("mods/workspace-chrome/settings.svg").size(14))
-          .when(hasUpdate, (el) =>
-            el.child(
-              div()
-                .absolute()
-                .top(3)
-                .right(3)
-                .size(5)
-                .rounded_full()
-                .bg(t.accent)
+            actionRow("cc-act-new-term", "mods/workspace-chrome/plus.svg", "NEW TERMINAL", () =>
+              openOverlay({
+                mod: "new-menu",
+                kind: "popup",
+                width: 250,
+                height: 512,
+              })
             )
+          )
+          .child(
+            actionRow(
+              "cc-rail-settings",
+              "mods/workspace-chrome/settings.svg",
+              "SETTINGS",
+              () => run("app.settings"),
+              hasUpdate
+            )
+          )
+          .child(
+            actionRow("cc-rail-machine", "mods/workspace-chrome/server.svg", "MACHINES", () =>
+              openOverlay({
+                mod: "sheet-side",
+                kind: "popup",
+                width: 220,
+                height: 320,
+                props: { menu: "machines" },
+              })
+            )
+          )
+      )
+      .child(
+        h_flex()
+          .h(26)
+          .px(10)
+          .gap(6)
+          .items_center()
+          .justify_between()
+          .border_t(1)
+          .border_color(t.border)
+          .bg(t.surface)
+          .child(
+            h_flex()
+              .gap(5)
+              .min_w(0)
+              .items_center()
+              .text_size(9.5)
+              .text_color(t.dim)
+              .child(
+                svg(`mods/workspace-chrome/${machine ? "server" : "monitor"}.svg`)
+                  .size(11)
+                  .flex_none()
+              )
+              .child(
+                div()
+                  .min_w(0)
+                  .truncate()
+                  .child(`${machine ?? "This computer"} · ${agentCount} ${agentCount === 1 ? "agent" : "agents"}`)
+              )
+          )
+          .child(
+            h_flex()
+              .id("cc-rail-theme")
+              .h(18)
+              .px(5)
+              .flex_none()
+              .items_center()
+              .rounded(2)
+              .border(1)
+              .border_color(t.border)
+              .text_size(9)
+              .text_color(t.muted)
+              .hover((s) => s.bg(t.hover).text_color(t.foreground))
+              .cursor_pointer()
+              .tooltip(isDark ? "Switch to Light theme" : "Switch to Dark theme")
+              .on_click((_e, cx) => this.toggleTheme(cx))
+              .child(isDark ? "LIGHT" : "DARK")
           )
       );
   }
@@ -1381,13 +1411,15 @@ export default class CommandRail extends View {
           treeRows.push(
             h_flex()
               .id(`cc-space-${space.id}`)
-              .h(compact ? 28 : 32)
+              .h(compact ? 26 : 30)
               .pl(isLinked ? 14 : 6)
               .pr(8)
               .gap(7)
-              .rounded(6)
+              .rounded(3)
               .flex_none()
               .items_center()
+              .border(1)
+              .border_color(space.active ? alpha(t.accent, "55") : "#00000000")
               .when(space.active, (el) => el.bg(t.selected))
               .hover((s) => s.bg(t.hover))
               .cursor_pointer()

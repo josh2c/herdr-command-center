@@ -450,7 +450,7 @@ export default class CommandBoard extends View {
     };
 
     return h_flex()
-      .h(30)
+      .h(28)
       .flex_none()
       .px(8)
       .gap(8)
@@ -465,40 +465,30 @@ export default class CommandBoard extends View {
           .items_center()
           .child(
             h_flex()
-              .p(2)
-              .gap(2)
-              .rounded(5)
+              .h(20)
+              .px(7)
+              .gap(5)
+              .flex_none()
+              .items_center()
+              .rounded(2)
               .bg(t.chrome)
               .border(1)
               .border_color(t.border)
-              .child(toggleBtn("board", "Board"))
-              .child(toggleBtn("list", "List"))
-              .child(
-                h_flex()
-                  .id("cc-view-office")
-                  .h(20)
-                  .px(8)
-                  .items_center()
-                  .rounded(4)
-                  .text_size(11)
-                  .text_color(t.muted)
-                  .hover((s) => s.bg(t.hover).text_color(t.foreground))
-                  .cursor_pointer()
-                  .on_click(() =>
-                    run("layout.select", { stack: "board", child: "view-office" })
-                  )
-                  .child("Office")
-              )
+              .text_size(9.5)
+              .font_semibold()
+              .text_color(t.foreground)
+              .child(mode === "list" ? "LINEAR TABLE" : "ACTIVE BOARD")
+              .child(div().w(7).h(3).rounded(1).bg(t.accent))
           )
           .child(
             div()
-              .text_size(11)
+              .text_size(9.5)
               .text_color(t.dim)
               .child(
-                `${agentCount} ${agentCount === 1 ? "agent" : "agents"}${
+                `${agentCount} ${agentCount === 1 ? "AGENT" : "AGENTS"}${
                   ghState.status === "ready"
-                    ? ` · ${ghState.issues.length} open ${
-                        ghState.issues.length === 1 ? "issue" : "issues"
+                    ? ` · ${ghState.issues.length} OPEN ${
+                        ghState.issues.length === 1 ? "ISSUE" : "ISSUES"
                       }`
                     : ""
                 }`
@@ -511,9 +501,11 @@ export default class CommandBoard extends View {
               .px(6)
               .gap(4)
               .items_center()
-              .rounded(4)
-              .bg(ghState.isOverride ? alpha(t.accent, "24") : t.raised)
-              .text_size(10.5)
+              .rounded(2)
+              .bg(ghState.isOverride ? alpha(t.accent, "24") : t.chrome)
+              .border(1)
+              .border_color(ghState.isOverride ? alpha(t.accent, "88") : t.border)
+              .text_size(9.5)
               .text_color(ghState.isOverride ? t.accent : t.muted)
               .hover((s) => s.bg(t.hover).text_color(t.foreground))
               .cursor_pointer()
@@ -527,7 +519,7 @@ export default class CommandBoard extends View {
                 })
               )
               .child(svg("mods/workspace-chrome/git-branch.svg").size(10))
-              .child(ghState.repoName || "Set repo")
+              .child(ghState.repoName || "SET REPO")
           )
       )
       .child(
@@ -1518,7 +1510,12 @@ export default class CommandBoard extends View {
 
     const spaceList = spaces();
     const paneList = panes();
-    const agentList = agents();
+    const scope = shared("cc.board.scope") ?? "all";
+    const allAgents = agents();
+    const agentList =
+      scope === "space" && loc.space
+        ? allAgents.filter((a) => a.space === loc.space.id)
+        : allAgents;
     this.telemetry.refreshAttached(agentList);
 
     const tabMap = new Map();

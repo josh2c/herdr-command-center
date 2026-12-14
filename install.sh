@@ -5,11 +5,12 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HERDR_HOME="${HERDR_APP_HOME:-$HOME/.config/herdr-app}"
 
 echo "Installing Command Center into: $HERDR_HOME"
-mkdir -p "$HERDR_HOME/layouts" "$HERDR_HOME/mods"
+mkdir -p "$HERDR_HOME/layouts" "$HERDR_HOME/mods" "$HERDR_HOME/themes"
 
-# 1. Copy layout + SVG preview
+# 1. Copy layout + SVG preview + obsidian theme
 cp -f "$REPO_DIR/layouts/command-center.json" "$HERDR_HOME/layouts/command-center.json"
 cp -f "$REPO_DIR/layouts/command-center.svg" "$HERDR_HOME/layouts/command-center.svg"
+cp -f "$REPO_DIR/themes/command-center.json" "$HERDR_HOME/themes/command-center.json"
 
 # 2. Copy all cc-* mods
 for mod_dir in "$REPO_DIR"/mods/cc-*; do

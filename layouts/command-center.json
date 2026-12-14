@@ -3,10 +3,13 @@
   "type": "column",
   "title": "Command Center",
   "preview": "layouts/command-center.svg",
+  "theme": "command-center",
+  "font": "JetBrains Mono",
+  "ui_font": "JetBrains Mono",
   "titlebar": "none",
   "traffic_lights": [12, 12],
   "background": "chrome",
-  "terminal_padding": [6, 12],
+  "terminal_padding": [8, 12],
   "resizable": false,
   "link_handlers": ["cc-preview"],
   "options": {
@@ -46,8 +49,8 @@
         {
           "id": "sidebar",
           "type": "block",
-          "size": { "px": 240 },
-          "min": 180,
+          "size": { "px": 248 },
+          "min": 196,
           "max": 420,
           "content": {
             "mod": "cc-rail"
@@ -123,20 +126,20 @@
                       "background": "background",
                       "border": {
                         "width": 1,
-                        "color": "background"
+                        "color": "border"
                       },
                       "focus": {
                         "width": 1,
                         "color": "accent"
                       },
                       "focus_lone": false,
-                      "veil": 0.15,
+                      "veil": 0.18,
                       "lone": true,
                       "header": {
                         "content": {
                           "mod": "cc-pane"
                         },
-                        "program_background": true,
+                        "program_background": false,
                         "height": 28
                       }
                     }
