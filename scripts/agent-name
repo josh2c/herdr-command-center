@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+LEDGER="${HOME}/.config/herdr-app/agent-sessions.jsonl"
+mkdir -p "$(dirname "$LEDGER")"
+
+usage() {
+  cat <<'USAGE'
+Usage:
+  agent-name set <Name-Role-Task>
+      Rename the active Herdr tab/pane and record it in the session ledger.
+  agent-name start <claude|gemini|agy> <Name-Role-Task> [args...]
+      Rename the active Herdr tab/pane, log session metadata, and launch the CLI.
+  agent-name list [N]
+      Show the last N (default 15) recorded agent sessions for crash recovery.
+USAGE
+}
+
+rename_herdr() {
+  local label="$1"
+  printf '\033]0;%s\007' "$label"
+  if command -v herdr-app >/dev/null 2>&1; then
+    local status_json tab_id pane_id
+    status_json="$(herdr-app status 2>/dev/null || true)"
+    if [[ -n "$status_json" ]]; then
+      tab_id="$(node -e 'const s=JSON.parse(process.argv[1]); console.log(s.tab||"")' "$status_json" 2>/dev/null || true)"
+      pane_id="$(node -e 'const s=JSON.parse(process.argv[1]); console.log(s.focused_pane||"")' "$status_json" 2>/dev/null || true)"
+      [[ -n "$tab_id" ]] && herdr-app do tab.rename "{\"id\":\"$tab_id\",\"name\":\"$label\"}" >/dev/null 2>&1 || true
+      [[ -n "$pane_id" ]] && herdr-app do pane.rename "{\"pane\":\"$pane_id\",\"name\":\"$label\"}" >/dev/null 2>&1 || true
+    fi
+  fi
+  if [[ "${HERDR_ENV:-}" == "1" ]] && command -v herdr >/dev/null 2>&1; then
+    herdr tab rename "$label" >/dev/null 2>&1 || true
+  fi
+}
+
+record_ledger() {
+  local cli="$1"
+  local label="$2"
+  local ts cwd pane_id tab_id
+  ts="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+  cwd="$(pwd)"
+  pane_id="${HERDR_PANE_ID:-}"
+  tab_id="${HERDR_TAB_ID:-}"
+  if [[ -z "$pane_id" ]] && command -v herdr-app >/dev/null 2>&1; then
+    local status_json
+    status_json="$(herdr-app status 2>/dev/null || true)"
+    if [[ -n "$status_json" ]]; then
+      tab_id="$(node -e 'const s=JSON.parse(process.argv[1]); console.log(s.tab||"")' "$status_json" 2>/dev/null || true)"
+      pane_id="$(node -e 'const s=JSON.parse(process.argv[1]); console.log(s.focused_pane||"")' "$status_json" 2>/dev/null || true)"
+    fi
+  fi
+  node -e 'console.log(JSON.stringify({ts:process.argv[1],cli:process.argv[2],name:process.argv[3],cwd:process.argv[4],tab:process.argv[5],pane:process.argv[6]}))' \
+    "$ts" "$cli" "$label" "$cwd" "$tab_id" "$pane_id" >> "$LEDGER"
+}
+
+cmd="${1:-}"
+case "$cmd" in
+  set)
+    [[ $# -ge 2 ]] || { usage; exit 1; }
+    label="$2"
+    rename_herdr "$label"
+    record_ledger "manual" "$label"
+    echo "Renamed Herdr tab/pane -> $label"
+    ;;
+  start)
+    [[ $# -ge 3 ]] || { usage; exit 1; }
+    cli="$2"
+    label="$3"
+    shift 3
+    rename_herdr "$label"
+    record_ledger "$cli" "$label"
+    case "$cli" in
+      claude)
+        exec claude --name "$label" "$@"
+        ;;
+      gemini)
+        export HERDR_AGENT_LABEL="$label"
+        exec gemini "$@"
+        ;;
+      agy)
+        export HERDR_AGENT_LABEL="$label"
+        exec agy "$@"
+        ;;
+      *)
+        echo "Unsupported CLI: $cli (use claude, gemini, or agy)" >&2
+        exit 1
+        ;;
+    esac
+    ;;
+  list)
+    n="${2:-15}"
+    if [[ ! -f "$LEDGER" ]]; then
+      echo "No recorded sessions yet ($LEDGER)."
+      exit 0
+    fi
+    tail -n "$n" "$LEDGER" | node -e '
+      const fs = require("fs");
+      const lines = fs.readFileSync(0, "utf8").trim().split("\n").filter(Boolean);
+      for (const l of lines) {
+        try {
+          const r = JSON.parse(l);
+          console.log(`${r.ts}  [${r.cli}]  ${r.name}  (${r.cwd})`);
+        } catch {}
+      }
+    '
+    ;;
+  *)
+    usage
+    exit 1
+    ;;
+esac

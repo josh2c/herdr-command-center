@@ -238,6 +238,8 @@ export default class CommandRail extends View {
     this.newSpaceName = "";
     this.newSpaceMachine = "";
     this.remoteMachines = [];
+    this.dragTerminal = null;
+    this.dropTargetSpace = null;
 
     this.filterInput = InputState.new({ placeholder: "Jump to a terminal…" });
     this.filterInput.on("change", (_e, cx) => {
@@ -314,9 +316,24 @@ export default class CommandRail extends View {
     this.newSpaceInput.blur();
     run("space.new", {
       ...(name ? { name } : {}),
-      ...(machine ? { machine } : {}),
+      machine: machine ?? "",
     });
     cx.notify();
+  }
+
+  moveTerminalToSpace(drag, targetSpace, cx) {
+    if (!drag || !targetSpace) return;
+    if (drag.spaceId === targetSpace.id) return;
+    if ((targetSpace.machine ?? "") !== (drag.machine ?? "")) return;
+    const terminal = drag.terminal;
+    this.dragTerminal = null;
+    this.dropTargetSpace = null;
+    cx.notify();
+    run("terminal.park", { terminal });
+    run("space.select", { id: targetSpace.id });
+    cx.timer.after(220, () => {
+      run("terminal.keep", { terminal, place: "tab" });
+    });
   }
 
   cancelNewSpace(cx) {
@@ -844,6 +861,10 @@ export default class CommandRail extends View {
     const rowH = compact ? 24 : 27;
     const isHovered = this.hoveredAgent === a.address;
 
+    const isDraggingThis = this.dragTerminal?.moved && this.dragTerminal?.terminal === a.address;
+    const spaceObj = spaces().find((s) => s.id === a.space);
+    const agentMachine = spaceObj?.machine ?? "";
+
     const mainRow = h_flex()
       .id(`cc-agent-${a.address}`)
       .h(rowH)
@@ -854,9 +875,10 @@ export default class CommandRail extends View {
       .flex_none()
       .items_center()
       .when(a.focused, (el) => el.bg(t.selected))
+      .when(isDraggingThis, (el) => el.bg(alpha(t.accent, "24")).border(1).border_color(alpha(t.accent, "88")))
       .hover((s) => s.bg(t.hover))
       .cursor_pointer()
-      .tooltip(`${a.space_name} · ${task} (${statusText(a.status)}) · Double-click to rename, right-click for menu`)
+      .tooltip(`${a.space_name} · ${task} (${statusText(a.status)}) · Drag onto another space on the same machine to move · Double-click to rename, right-click for menu`)
       .on_hover((over, cx) => {
         if (over) this.hoveredAgent = a.address;
         else if (this.hoveredAgent === a.address) this.hoveredAgent = null;
@@ -864,15 +886,40 @@ export default class CommandRail extends View {
       })
       .on_mouse_down("left", (e, cx) => {
         if (e.click_count === 2) {
+          this.dragTerminal = null;
+          this.dropTargetSpace = null;
           cx.stop_propagation();
           this.openAgentRename(a);
+          return;
+        }
+        this.dragTerminal = {
+          terminal: a.address,
+          spaceId: a.space,
+          machine: agentMachine,
+          label: task,
+          moved: false,
+        };
+      })
+      .on_mouse_move((_e, cx) => {
+        if (this.dragTerminal && this.dragTerminal.terminal === a.address && !this.dragTerminal.moved) {
+          this.dragTerminal.moved = true;
+          cx.notify();
         }
       })
       .on_mouse_down("right", (_e, cx) => {
         cx.stop_propagation();
         this.openAgentMenu(a);
       })
-      .on_click(() => run("pane.focus", { pane: a.pane }))
+      .on_click((_e, cx) => {
+        if (this.dragTerminal?.moved) {
+          this.dragTerminal = null;
+          this.dropTargetSpace = null;
+          cx.notify();
+          return;
+        }
+        this.dragTerminal = null;
+        run("pane.focus", { pane: a.pane });
+      })
       .child(statusDot(t, a.status))
       .when(Boolean(pic), (el) => el.child(pic))
       .child(
@@ -1033,10 +1080,11 @@ export default class CommandRail extends View {
           .child(
             actionRow("cc-act-new-term", "mods/workspace-chrome/plus.svg", "NEW TERMINAL", () =>
               openOverlay({
-                mod: "new-menu",
+                mod: "cc-new-menu",
                 kind: "popup",
-                width: 250,
-                height: 512,
+                width: 264,
+                height: 536,
+                props: { machine: "" },
               })
             )
           )
@@ -1407,6 +1455,11 @@ export default class CommandRail extends View {
             Boolean(branchLabel) && branchLabel !== displayName && !isLinked;
           const avatarCol = spaceAvatarColor(space.id, displayName);
           const isHovered = this.hoveredSpace === space.id;
+          const canDropHere =
+            Boolean(this.dragTerminal?.moved) &&
+            this.dragTerminal.spaceId !== space.id &&
+            (space.machine ?? "") === (this.dragTerminal.machine ?? "");
+          const isDropTarget = canDropHere && this.dropTargetSpace === space.id;
 
           treeRows.push(
             h_flex()
@@ -1419,18 +1472,34 @@ export default class CommandRail extends View {
               .flex_none()
               .items_center()
               .border(1)
-              .border_color(space.active ? alpha(t.accent, "55") : "#00000000")
-              .when(space.active, (el) => el.bg(t.selected))
-              .hover((s) => s.bg(t.hover))
+              .border_color(
+                isDropTarget
+                  ? t.accent
+                  : canDropHere
+                  ? alpha(t.accent, "55")
+                  : space.active
+                  ? alpha(t.accent, "55")
+                  : "#00000000"
+              )
+              .when(isDropTarget, (el) => el.bg(alpha(t.accent, "28")))
+              .when(!isDropTarget && space.active, (el) => el.bg(t.selected))
+              .hover((s) => s.bg(isDropTarget ? alpha(t.accent, "30") : t.hover))
               .cursor_pointer()
               .tooltip(
-                [space.name, branchLabel ? `branch: ${branchLabel}` : null, space.folder, "Double-click to rename"]
-                  .filter(Boolean)
-                  .join(" · ")
+                canDropHere
+                  ? `Drop to move "${this.dragTerminal.label}" into ${displayName}`
+                  : [space.name, branchLabel ? `branch: ${branchLabel}` : null, space.folder, "Double-click to rename"]
+                      .filter(Boolean)
+                      .join(" · ")
               )
               .on_hover((over, cx) => {
-                if (over) this.hoveredSpace = space.id;
-                else if (this.hoveredSpace === space.id) this.hoveredSpace = null;
+                if (over) {
+                  this.hoveredSpace = space.id;
+                  if (canDropHere) this.dropTargetSpace = space.id;
+                } else {
+                  if (this.hoveredSpace === space.id) this.hoveredSpace = null;
+                  if (this.dropTargetSpace === space.id) this.dropTargetSpace = null;
+                }
                 cx.notify();
               })
               .on_mouse_down("left", (e, cx) => {
@@ -1439,7 +1508,16 @@ export default class CommandRail extends View {
                   run("space.rename", { id: space.id });
                 }
               })
-              .on_click(() => run("space.select", { id: space.id }))
+              .on_mouse_up("left", (_e, cx) => {
+                if (canDropHere) {
+                  cx.stop_propagation();
+                  this.moveTerminalToSpace(this.dragTerminal, space, cx);
+                }
+              })
+              .on_click(() => {
+                if (this.dragTerminal?.moved) return;
+                run("space.select", { id: space.id });
+              })
               .on_mouse_down("right", (_e, cx) => {
                 cx.stop_propagation();
                 openOverlay({
@@ -1627,60 +1705,120 @@ export default class CommandRail extends View {
               .child(svg("mods/workspace-chrome/plus.svg").size(13))
           )
       )
-      .when(this.creatingSpace, (el) =>
-        el.child(
-          h_flex()
+      .when(this.creatingSpace, (el) => {
+        const pill = (id, label, value) => {
+          const active = (this.newSpaceMachine ?? "") === value;
+          return div()
+            .id(id)
+            .h(18)
+            .px(6)
+            .flex()
+            .items_center()
+            .rounded(4)
+            .text_size(10)
+            .font_semibold()
+            .cursor_pointer()
+            .bg(active ? alpha(t.accent, "28") : t.surface)
+            .border(1)
+            .border_color(active ? t.accent : t.border)
+            .text_color(active ? t.accent : t.muted)
+            .hover((s) => s.bg(active ? alpha(t.accent, "38") : t.hover))
+            .on_click((_e, cx) => {
+              this.newSpaceMachine = value;
+              cx.notify();
+            })
+            .child(label);
+        };
+        return el.child(
+          v_flex()
             .flex_none()
             .px(8)
             .pb(6)
             .gap(4)
-            .items_center()
+            .when(showMachines, (box) =>
+              box.child(
+                h_flex()
+                  .gap(4)
+                  .items_center()
+                  .child(div().text_size(10).text_color(t.dim).child("On:"))
+                  .child(pill("cc-ns-mach-local", "This computer", ""))
+                  .children(
+                    remoteNames.map((m) => pill(`cc-ns-mach-${m}`, m, m))
+                  )
+              )
+            )
             .child(
-              div()
-                .flex_1()
-                .min_w(0)
-                .px(6)
-                .py(3)
-                .rounded(5)
-                .bg(t.surface)
-                .border(1)
-                .border_color(t.accent)
+              h_flex()
+                .gap(4)
+                .items_center()
                 .child(
-                  Input.new(this.newSpaceInput)
-                    .w_full()
-                    .text_size(11.5)
-                    .text_color(t.foreground)
+                  div()
+                    .flex_1()
+                    .min_w(0)
+                    .px(6)
+                    .py(3)
+                    .rounded(5)
+                    .bg(t.surface)
+                    .border(1)
+                    .border_color(t.accent)
+                    .child(
+                      Input.new(this.newSpaceInput)
+                        .w_full()
+                        .text_size(11.5)
+                        .text_color(t.foreground)
+                    )
+                )
+                .child(
+                  div()
+                    .id("cc-new-space-ok")
+                    .h(22)
+                    .px(6)
+                    .flex()
+                    .items_center()
+                    .rounded(4)
+                    .bg(t.accent)
+                    .text_size(10)
+                    .font_semibold()
+                    .text_color(t.accent_foreground ?? "#ffffff")
+                    .cursor_pointer()
+                    .on_click((_e, cx) => this.commitNewSpace(cx))
+                    .child("Add")
+                )
+                .child(
+                  div()
+                    .id("cc-new-space-cancel")
+                    .size(20)
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(4)
+                    .text_color(t.dim)
+                    .hover((s) => s.bg(t.hover).text_color(t.foreground))
+                    .cursor_pointer()
+                    .on_click((_e, cx) => this.cancelNewSpace(cx))
+                    .child(svg("mods/workspace-chrome/x.svg").size(11))
                 )
             )
+        );
+      })
+      .when(Boolean(this.dragTerminal?.moved), (el) =>
+        el.child(
+          h_flex()
+            .flex_none()
+            .mx(8)
+            .mb(4)
+            .px(7)
+            .py(3)
+            .rounded(4)
+            .bg(alpha(t.accent, "1c"))
+            .border(1)
+            .border_color(alpha(t.accent, "55"))
+            .text_size(10)
+            .text_color(t.accent)
             .child(
-              div()
-                .id("cc-new-space-ok")
-                .h(22)
-                .px(6)
-                .flex()
-                .items_center()
-                .rounded(4)
-                .bg(t.accent)
-                .text_size(10)
-                .font_semibold()
-                .text_color(t.accent_foreground ?? "#ffffff")
-                .cursor_pointer()
-                .on_click((_e, cx) => this.commitNewSpace(cx))
-                .child("Add")
-            )
-            .child(
-              div()
-                .id("cc-new-space-cancel")
-                .size(20)
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded(4)
-                .text_color(t.dim)
-                .hover((s) => s.bg(t.hover).text_color(t.foreground))
-                .cursor_pointer()
-                .on_click((_e, cx) => this.cancelNewSpace(cx))
-                .child(svg("mods/workspace-chrome/x.svg").size(11))
+              `Drop "${this.dragTerminal.label}" on a space on ${
+                this.dragTerminal.machine || "This computer"
+              }`
             )
         )
       )
@@ -1696,6 +1834,13 @@ export default class CommandRail extends View {
           .overflow_y_scrollbar()
           .mode("hover")
           .track_scroll(this.scroll)
+          .on_mouse_up("left", (_e, cx) => {
+            if (this.dragTerminal) {
+              this.dragTerminal = null;
+              this.dropTargetSpace = null;
+              cx.notify();
+            }
+          })
           .when(treeRows.length === 0, (el) =>
             el.child(
               div()

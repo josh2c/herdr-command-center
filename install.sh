@@ -19,6 +19,14 @@ for mod_dir in "$REPO_DIR"/mods/cc-*; do
   cp -R "$mod_dir" "$HERDR_HOME/mods/$mod_name"
 done
 
+# 2b. Install agent-name helper CLI into ~/.local/bin
+if [[ -f "$REPO_DIR/scripts/agent-name" ]]; then
+  mkdir -p "$HOME/.local/bin"
+  cp -f "$REPO_DIR/scripts/agent-name" "$HOME/.local/bin/agent-name"
+  chmod +x "$HOME/.local/bin/agent-name"
+  echo "Installed agent-name helper to $HOME/.local/bin/agent-name"
+fi
+
 # 3. Merge layout:command-center shortcuts into keys.json without clobbering existing keys
 if command -v node >/dev/null 2>&1; then
   node - "$REPO_DIR/keys.json" "$HERDR_HOME/keys.json" <<'EOF'
@@ -48,5 +56,12 @@ if command -v herdr-app >/dev/null 2>&1; then
   echo "Switching layout to command-center (Ctrl+Shift+L switches back)..."
   herdr-app do layout.switch '{"name":"command-center"}' >/dev/null 2>&1 || true
 fi
+
+# 5. Optional full ecosystem install (--with-ecosystem)
+for arg in "$@"; do
+  if [[ "$arg" == "--with-ecosystem" ]] && [[ -f "$REPO_DIR/scripts/setup-ecosystem.sh" ]]; then
+    bash "$REPO_DIR/scripts/setup-ecosystem.sh"
+  fi
+done
 
 echo "Done! Command Center is installed."

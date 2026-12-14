@@ -39,7 +39,7 @@ A 3-zone multi-agent workspace layout for [Herdr](https://herdr.dev) built for o
 
 - **Layout:** `layouts/command-center.json` (`preview: "layouts/command-center.svg"`, `link_handlers: ["cc-preview"]`, `options.density`).
 - **Node tree:** `root` (`column`) → `topbar` (`cc-tabs`, `part: "topbar"`) + `workspace` (`row`) → `sidebar` (`cc-rail`) + `center` (`column`: `board` stack [`view-board`: `cc-board`, `view-office`: `cc-office`] + `terminals` [`term-tabs`: `cc-tabs` `part: "tabs"`, `main`: `{ tab: "active" }` with `cc-pane` headers and floating `office-corner`: `cc-office` `corner: true`]) + `inspector` (`inspector-bar`: `cc-inspector-bar` + `inspector-stack`: `cc-review`, shipped `files`, `cc-preview`, `cc-metrics`, `cc-plans`).
-- **Mods (10):** `cc-rail`, `cc-tabs`, `cc-pane`, `cc-board`, `cc-office`, `cc-inspector-bar`, `cc-review`, `cc-preview`, `cc-metrics`, `cc-plans`.
+- **Mods (11):** `cc-rail`, `cc-new-menu`, `cc-tabs`, `cc-pane`, `cc-board`, `cc-office`, `cc-inspector-bar`, `cc-review`, `cc-preview`, `cc-metrics`, `cc-plans`.
 - **External programs used:**
   - `git` (diffs, branches, worktrees)
   - `gh` (GitHub Issues & PRs — optional; Board works without it)
@@ -57,6 +57,6 @@ A 3-zone multi-agent workspace layout for [Herdr](https://herdr.dev) built for o
 
 ## Done when
 
-- `herdr-app check` passes with zero errors on all 10 `mods/cc-*` folders.
+- `herdr-app check` passes with zero errors on all 11 `mods/cc-*` folders.
 - `herdr-app status` reports `"layout": "command-center"` and `"errors": []`.
 - Switching `Board | List | Office`, toggling `Big Office ⤢`, cycling coworker avatar styles, toggling `Corner` PiP, and switching `Review | Files | Browser | Metrics | Plans` all render cleanly with zero layout errors on Windows, macOS, and Linux.

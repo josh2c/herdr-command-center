@@ -6,7 +6,7 @@ A 3-zone multi-agent workspace layout & interactive **Startup Firm Office** for 
 
 ## Features
 
-- **Zone A — Left Rail (`cc-rail`):** Pinned `NEEDS YOU` triage bar across all spaces, inline terminal jump filter, inline `+ New Space`, multi-machine Spaces tree with colored avatars (`space.colors`), hover `⋮` actions, and Dark/Light theme switcher.
+- **Zone A — Left Rail (`cc-rail`, `cc-new-menu`):** Pinned `NEEDS YOU` triage bar across all spaces, inline terminal jump filter, inline `+ New Space` with **multi-machine `On: [This computer] [<remote>]` pill selector**, **drag-and-drop terminals between spaces on the same machine**, multi-machine Spaces tree with colored avatars (`space.colors`), hover `⋮` actions, `cc-new-menu` popup with one-click machine switcher, and Dark/Light theme switcher.
 - **Zone B — Center Stage (`cc-board`, `cc-office`, `cc-tabs`, `cc-pane`):**
   - **Board / List View:** GitHub Issues & PRs (with CI rollup), one-click `git worktree` + agent spawner (`Antigravity / Gemini`, `Claude Code`, `Codex`), live `Context %` and `Last Line`.
   - **Interactive Startup Firm Office ("The Firm"):** 3 themes (`Concrete | Neon | Walnut`), Regular Roster split with live **Model / Context % / Cache Hit % / `/compact`** cards, **8 customizable pixel-art coworker styles** (click any avatar in the roster to cycle), **Big Office ⤢** 70/30 hero view, **Corner PiP** pinned in the bottom-right, and **Pop-out PiP** (`S | M | L`).
@@ -29,6 +29,10 @@ A 3-zone multi-agent workspace layout & interactive **Startup Firm Office** for 
 git clone https://github.com/josh2c/herdr-command-center.git
 cd herdr-command-center
 ./install.sh
+
+# Optional: also install the full modernized multi-agent ecosystem
+# (herdr-auto-title, tsk, terminal-browser, herdr-world, reviewr, annotate, memex, herdr --skill)
+./install.sh --with-ecosystem
 ```
 
 **Windows (PowerShell):**
@@ -39,9 +43,18 @@ cd herdr-command-center
 ```
 
 Both installers:
-1. Copy `layouts/command-center.*` and `mods/cc-*` into `~/.config/herdr-app/` (or `$HERDR_APP_HOME` if set) without touching any of Herdr's shipped files.
-2. Safely merge the `"layout:command-center"` shortcuts into your `keys.json` (never overwriting your existing global/terminal bindings).
-3. Run `herdr-app check` on every mod and switch Herdr to `command-center` (use `Ctrl+Shift+L` anytime to switch back).
+1. Copy `layouts/command-center.*` and `mods/cc-*` (including `cc-new-menu`) into `~/.config/herdr-app/` (or `$HERDR_APP_HOME` if set) without touching any of Herdr's shipped files.
+2. Install the `agent-name` helper CLI (`~/.local/bin/agent-name`) on macOS/Linux for synchronized `<Name>-<Role>-<Task>` naming and crash-recovery logging across Herdr, Claude Code, and Gemini/Antigravity CLI.
+3. Safely merge the `"layout:command-center"` shortcuts into your `keys.json` (never overwriting your existing global/terminal bindings).
+4. Run `herdr-app check` on every mod and switch Herdr to `command-center` (use `Ctrl+Shift+L` anytime to switch back).
+
+### Synchronized Agent Naming (`agent-name`)
+
+```bash
+agent-name start gemini Greg-qa-engineer-auth-tests   # or claude / agy
+agent-name set Greg-qa-engineer-login-fix             # quick mid-session rename
+agent-name list                                       # inspect recent sessions for crash recovery
+```
 
 ### Option 2: Install via Herdr's Agent
 

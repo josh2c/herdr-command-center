@@ -1134,10 +1134,11 @@ export default class FirmOffice extends View {
               .cursor_pointer()
               .on_click(() =>
                 openOverlay({
-                  mod: "new-menu",
+                  mod: "cc-new-menu",
                   kind: "popup",
-                  width: 250,
-                  height: 512,
+                  width: 264,
+                  height: 536,
+                  props: { machine: "" },
                 })
               )
               .child("+ New Agent")

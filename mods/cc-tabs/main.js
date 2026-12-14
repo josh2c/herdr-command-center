@@ -692,10 +692,11 @@ export default class CommandTabs extends View {
               "New tab / agent",
               () =>
                 openOverlay({
-                  mod: "new-menu",
+                  mod: "cc-new-menu",
                   kind: "popup",
-                  width: 250,
-                  height: 512,
+                  width: 264,
+                  height: 536,
+                  props: { machine: activeSpace?.machine ?? "" },
                 })
             )
           )
