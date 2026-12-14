@@ -26,14 +26,14 @@ A 3-zone multi-agent workspace layout & interactive **Startup Firm Office** for 
 
 **macOS / Linux:**
 ```bash
-git clone https://github.com/<your-username>/herdr-command-center.git
+git clone https://github.com/josh2c/herdr-command-center.git
 cd herdr-command-center
 ./install.sh
 ```
 
 **Windows (PowerShell):**
 ```powershell
-git clone https://github.com/<your-username>/herdr-command-center.git
+git clone https://github.com/josh2c/herdr-command-center.git
 cd herdr-command-center
 .\install.ps1
 ```
@@ -47,7 +47,7 @@ Both installers:
 
 Once pushed to GitHub, paste your repo URL into any coding agent inside Herdr and say:
 
-> Add the Herdr layout from `https://github.com/<your-username>/herdr-command-center`
+> Add the Herdr layout from `https://github.com/josh2c/herdr-command-center`
 
 Herdr's `AGENTS.md` automatically reads `RECIPE.md`, installs `layouts/` + `mods/`, merges `keys.json`, and runs `herdr-app check`.
 
