@@ -10,7 +10,7 @@ A 3-zone multi-agent workspace layout for [Herdr](https://herdr.dev) built for o
 - **Zone A — Left Rail (`240px`, resizable `180–420px`):**
   - Pinned **`NEEDS YOU`** section across all spaces showing blocked agents with Space, task, and elapsed time.
   - Inline **`Jump to a terminal…`** filter and **`+ New Space`** prompt.
-  - **Spaces Tree** grouped by machine, with colored letter/emoji avatars (`shared("space.colors")`), nested agents, clickable mini-tab pills, hover `⋮` Space & Agent action menus, and a bottom Dark/Light theme toggle + Settings button.
+  - **Spaces Tree** grouped by machine, with colored letter/emoji avatars (`shared("space.colors")`), nested agents and plain shell terminals, empty-space indicator, clickable mini-tab pills, hover `⋮` Space & Terminal action menus, and a bottom Dark/Light theme toggle + Settings button.
 - **Zone B — Center Stage (top/bottom split, default 40/60):**
   - **Top Pane (`board` stack):** Switches seamlessly between:
     - **Board View:** `GitHub Issues & PRs` (with CI rollup, `Set repo` override, `+ Worktree`, and one-click `Spawn` CLI selector) → `Working` → `Needs You` → foldable `Review / Done`.
@@ -32,6 +32,7 @@ A 3-zone multi-agent workspace layout for [Herdr](https://herdr.dev) built for o
 - **Done / Idle (`done`, `idle`):** Coworker relaxes in the `ESPRESSO LOUNGE` with `✓` (when done); clicking focuses the pane.
 - **Avatars:** Clicking any coworker's avatar tile in `FLOOR ROSTER & FEED` cycles through 8 pixel-art styles persisted in `shared("cc.office.avatars")` across all Office views.
 - **Renaming:** Clicking Rename in a pane header or Left Rail `⋮` menu opens a guaranteed-focus modal dialog that syncs both `pane.rename` and `tab.rename` (for single-pane tabs) so names stay consistent on desktop and Herdr Mobile.
+- **New Spaces (`cc-space-home`):** Creating a space replaces Herdr's auto-spawned shell tab with a clean Space Launcher card (start an installed agent with `1–9`, open a terminal with `T`, pick a folder, or open a worktree). As soon as any real tab is launched or dragged into the space, the launcher auto-closes.
 - **GitHub + Worktrees:** Clicking **Spawn** on an issue runs `git worktree add` under `settings.json`'s `worktrees.directory` (`~/.herdr/worktrees/<repo>/<branch>`), opens a Space via `space.new`, and launches the selected CLI pre-prompted with the issue details.
 - **Shortcuts (`keys.json`):** `Ctrl+Shift+I` (Inspector), `Ctrl+Shift+M` (Board), `Alt+Shift+B` (Board/List toggle), `Alt+Shift+O` (Office PiP window), `Alt+Shift+C` (Corner PiP toggle), `Alt+Shift+R` (refresh GitHub), `Alt+Shift+1..5` (Inspector tabs).
 
@@ -39,7 +40,7 @@ A 3-zone multi-agent workspace layout for [Herdr](https://herdr.dev) built for o
 
 - **Layout:** `layouts/command-center.json` (`preview: "layouts/command-center.svg"`, `link_handlers: ["cc-preview"]`, `options.density`).
 - **Node tree:** `root` (`column`) → `topbar` (`cc-tabs`, `part: "topbar"`) + `workspace` (`row`) → `sidebar` (`cc-rail`) + `center` (`column`: `board` stack [`view-board`: `cc-board`, `view-office`: `cc-office`] + `terminals` [`term-tabs`: `cc-tabs` `part: "tabs"`, `main`: `{ tab: "active" }` with `cc-pane` headers and floating `office-corner`: `cc-office` `corner: true`]) + `inspector` (`inspector-bar`: `cc-inspector-bar` + `inspector-stack`: `cc-review`, shipped `files`, `cc-preview`, `cc-metrics`, `cc-plans`).
-- **Mods (11):** `cc-rail`, `cc-new-menu`, `cc-tabs`, `cc-pane`, `cc-board`, `cc-office`, `cc-inspector-bar`, `cc-review`, `cc-preview`, `cc-metrics`, `cc-plans`.
+- **Mods (12):** `cc-rail`, `cc-new-menu`, `cc-space-home`, `cc-tabs`, `cc-pane`, `cc-board`, `cc-office`, `cc-inspector-bar`, `cc-review`, `cc-preview`, `cc-metrics`, `cc-plans`.
 - **External programs used:**
   - `git` (diffs, branches, worktrees)
   - `gh` (GitHub Issues & PRs — optional; Board works without it)
@@ -57,6 +58,6 @@ A 3-zone multi-agent workspace layout for [Herdr](https://herdr.dev) built for o
 
 ## Done when
 
-- `herdr-app check` passes with zero errors on all 11 `mods/cc-*` folders.
+- `herdr-app check` passes with zero errors on all 12 `mods/cc-*` folders.
 - `herdr-app status` reports `"layout": "command-center"` and `"errors": []`.
 - Switching `Board | List | Office`, toggling `Big Office ⤢`, cycling coworker avatar styles, toggling `Corner` PiP, and switching `Review | Files | Browser | Metrics | Plans` all render cleanly with zero layout errors on Windows, macOS, and Linux.

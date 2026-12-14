@@ -44,6 +44,7 @@ function findNode(node, id) {
 }
 
 function tabLabel(tab, lead) {
+  if (lead?.mod === "cc-space-home") return "New Space";
   const prog = lead?.program?.name;
   if (lead?.name) return lead.name;
   const fallback = tab.named ? tab.name : prog ?? `Tab ${tab.index}`;
@@ -77,6 +78,8 @@ export default class CommandTabs extends View {
   init(_props, cx) {
     this.scroll = ScrollHandle.new();
     this.selectedTab = null;
+    this.replacingTabs = new Map();
+    this.closingLaunchers = new Set();
     if (checking() || props()?.part !== "topbar") return;
     cx.spawn(async () => {
       for (;;) {
@@ -84,6 +87,15 @@ export default class CommandTabs extends View {
         if (cmd === "open_office") this.openOfficePip();
         if (cmd === "toggle_corner") {
           setShared("cc.office.corner", shared("cc.office.corner") !== true);
+        }
+        if (cmd === "new_space") {
+          const activeMachine = spaces().find((s) => s.active)?.machine ?? "";
+          setShared("cc.pendingNewSpace", {
+            beforeIds: spaces().map((s) => s.id),
+            machine: activeMachine,
+            at: Date.now(),
+          });
+          run("space.new", { machine: activeMachine });
         }
       }
     });
@@ -205,6 +217,93 @@ export default class CommandTabs extends View {
       .child(svg(iconPath).size(12).flex_none());
   }
 
+  syncPendingNewSpace(spaceList, paneList) {
+    if (checking()) return;
+
+    // 1. Detect newly created space and add the Space Launcher mod tab
+    const pending = shared("cc.pendingNewSpace");
+    if (pending && typeof pending === "object") {
+      if (Date.now() - (pending.at ?? 0) > 8000) {
+        setShared("cc.pendingNewSpace", null);
+      } else {
+        const before = new Set(Array.isArray(pending.beforeIds) ? pending.beforeIds : []);
+        const targetMachine = pending.machine ?? "";
+        const created = spaceList.find(
+          (s) => !before.has(s.id) && (s.machine ?? "") === targetMachine
+        );
+        if (created) {
+          setShared("cc.pendingNewSpace", null);
+          const tabs = created.tabs ?? [];
+          if (tabs.length === 1) {
+            const initTab = tabs[0];
+            const hasLauncher = paneList.some(
+              (p) => p.tab === initTab.id && p.mod === "cc-space-home"
+            );
+            if (!hasLauncher) {
+              this.replacingTabs.set(created.id, {
+                tabId: initTab.id,
+                at: Date.now(),
+              });
+              run("tab.new", {
+                space: created.id,
+                name: "New Space",
+                mod: "cc-space-home",
+                props: {
+                  spaceId: created.id,
+                  machine: created.machine ?? "",
+                },
+              });
+            }
+          }
+        }
+      }
+    }
+
+    // 2. Manage launcher tab lifecycle across all spaces (always mounted in topbar):
+    //    - Once a space has both its initial default shell tab and the launcher tab, close the default shell.
+    //    - Once a space with a launcher tab gets any real tab (launched or dragged in), auto-close the launcher.
+    const liveTabIds = new Set();
+    for (const s of spaceList) {
+      const tabs = s.tabs ?? [];
+      for (const tb of tabs) liveTabIds.add(tb.id);
+
+      const launcherTabs = tabs.filter((tb) =>
+        paneList.some((p) => p.tab === tb.id && p.mod === "cc-space-home")
+      );
+      if (!launcherTabs.length || tabs.length < 2) continue;
+
+      const repl = this.replacingTabs.get(s.id);
+      if (repl) {
+        const initStillThere = tabs.some((tb) => tb.id === repl.tabId);
+        if (initStillThere) {
+          if (!repl.closing) {
+            repl.closing = true;
+            run("tab.close", { id: repl.tabId, confirmed: true });
+          }
+          continue;
+        }
+        this.replacingTabs.delete(s.id);
+      }
+
+      const hasRealTab = tabs.some(
+        (tb) => !launcherTabs.some((lt) => lt.id === tb.id)
+      );
+      if (hasRealTab) {
+        for (const lt of launcherTabs) {
+          if (!this.closingLaunchers.has(lt.id)) {
+            this.closingLaunchers.add(lt.id);
+            run("tab.close", { id: lt.id, confirmed: true });
+          }
+        }
+      }
+    }
+
+    // Prune closed launcher ids
+    for (const id of this.closingLaunchers) {
+      if (!liveTabIds.has(id)) this.closingLaunchers.delete(id);
+    }
+  }
+
   renderTopbar(t) {
     const w = window();
     const root = layout();
@@ -233,6 +332,8 @@ export default class CommandTabs extends View {
     const cornerOn = shared("cc.office.corner") === true;
 
     const spaceList = spaces();
+    const paneList = panes();
+    this.syncPendingNewSpace(spaceList, paneList);
     const agentList = agents();
     const blocked = agentList.filter((a) => a.status === "blocked");
     const working = agentList.filter((a) => a.status === "working");
@@ -547,7 +648,15 @@ export default class CommandTabs extends View {
             props: { tab: "tab", target: { id: tab.id, space: activeSpace.id } },
           });
         })
-        .when(Boolean(prog?.icon), (el) =>
+        .when(lead?.mod === "cc-space-home", (el) =>
+          el.child(
+            svg("mods/workspace-chrome/folder-plus.svg")
+              .size(11)
+              .flex_none()
+              .text_color(tab.active ? t.accent : t.dim)
+          )
+        )
+        .when(lead?.mod !== "cc-space-home" && Boolean(prog?.icon), (el) =>
           el.child(
             prog.tint
               ? svg(prog.icon)

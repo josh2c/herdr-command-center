@@ -18,6 +18,7 @@ import {
   themes,
   settings,
   shared,
+  setShared,
   props,
   appHome,
   readTextFile,
@@ -126,6 +127,13 @@ function agentTaskLabel(agent, tabMap, paneMap) {
   if (tab?.name && !/^\d+$/.test(tab.name)) return tab.name;
   if (prog) return `${prog} · ${agent.address}`;
   return agent.address;
+}
+
+function shellTaskLabel(pane, tab) {
+  if (pane.name) return pane.name;
+  if (tab?.named && tab.name && !/^\d+$/.test(tab.name)) return tab.name;
+  if (pane.program?.name) return pane.program.name;
+  return pane.terminal || "Terminal";
 }
 
 function formatElapsed(ms) {
@@ -314,6 +322,11 @@ export default class CommandRail extends View {
     this.newSpaceName = "";
     this.newSpaceInput.set_value("");
     this.newSpaceInput.blur();
+    setShared("cc.pendingNewSpace", {
+      beforeIds: spaces().map((s) => s.id),
+      machine: machine ?? "",
+      at: Date.now(),
+    });
     run("space.new", {
       ...(name ? { name } : {}),
       machine: machine ?? "",
@@ -718,11 +731,12 @@ export default class CommandRail extends View {
     const initial =
       a.pane_name ||
       (a.tab_name && !/^\d+$/.test(a.tab_name) ? a.tab_name : "");
+    const isShell = Boolean(a.isShell);
     openOverlay({
       mod: "cc-rail",
       kind: "popup",
       width: 214,
-      height: 218,
+      height: isShell ? 156 : 218,
       props: {
         agentMenu: true,
         address: a.address,
@@ -730,6 +744,7 @@ export default class CommandRail extends View {
         tab: a.tab,
         currentName: initial,
         pinned: Boolean(a.pinned),
+        isShell,
       },
     });
   }
@@ -758,15 +773,19 @@ export default class CommandRail extends View {
           });
         },
       },
-      {
-        id: "pin",
-        label: m.pinned ? "Unpin agent" : "Pin to top",
-        icon: m.pinned ? "pin-off" : "pin",
-        action: () => {
-          close();
-          run("terminal.pin", { terminal: m.address, pinned: !m.pinned });
-        },
-      },
+      ...(!m.isShell
+        ? [
+            {
+              id: "pin",
+              label: m.pinned ? "Unpin agent" : "Pin to top",
+              icon: m.pinned ? "pin-off" : "pin",
+              action: () => {
+                close();
+                run("terminal.pin", { terminal: m.address, pinned: !m.pinned });
+              },
+            },
+          ]
+        : []),
       {
         id: "split-r",
         label: "Split right",
@@ -785,20 +804,24 @@ export default class CommandRail extends View {
           run("pane.split", { direction: "down", pane: m.pane });
         },
       },
-      {
-        id: "compact",
-        label: "Send /compact",
-        icon: "layers",
-        action: (_e, cx) => {
-          close();
-          cx.spawn(async () => {
-            try {
-              await hc(["send", m.address, "/compact"]);
-              notify({ title: "Sent /compact", body: m.address, level: "success" });
-            } catch {}
-          });
-        },
-      },
+      ...(!m.isShell
+        ? [
+            {
+              id: "compact",
+              label: "Send /compact",
+              icon: "layers",
+              action: (_e, cx) => {
+                close();
+                cx.spawn(async () => {
+                  try {
+                    await hc(["send", m.address, "/compact"]);
+                    notify({ title: "Sent /compact", body: m.address, level: "success" });
+                  } catch {}
+                });
+              },
+            },
+          ]
+        : []),
       {
         id: "close",
         label: "Close terminal",
@@ -1036,6 +1059,139 @@ export default class CommandRail extends View {
     return [mainRow, ...kids];
   }
 
+  renderShellRow(t, p, tab, space, compact) {
+    const label = shellTaskLabel(p, tab);
+    const rowH = compact ? 23 : 26;
+    const key = `shell:${p.pane}`;
+    const isHovered = this.hoveredAgent === key;
+    const isDraggingThis =
+      this.dragTerminal?.moved && this.dragTerminal?.terminal === p.terminal;
+    const shellPic =
+      appIcon(p.program, 12, p.focused ? t.foreground : t.dim) ??
+      svg("icons/shell.svg")
+        .size(12)
+        .flex_none()
+        .text_color(p.focused ? t.foreground : t.dim);
+
+    const menuTarget = {
+      address: p.terminal,
+      pane: p.pane,
+      tab: p.tab,
+      pane_name: p.name,
+      tab_name: tab?.name,
+      pinned: false,
+      isShell: true,
+    };
+
+    return h_flex()
+      .id(`cc-shell-${p.pane}`)
+      .h(rowH)
+      .pl(24)
+      .pr(8)
+      .gap(6)
+      .rounded(5)
+      .flex_none()
+      .items_center()
+      .when(p.focused, (el) => el.bg(t.selected))
+      .when(isDraggingThis, (el) =>
+        el
+          .bg(alpha(t.accent, "24"))
+          .border(1)
+          .border_color(alpha(t.accent, "88"))
+      )
+      .hover((s) => s.bg(t.hover))
+      .cursor_pointer()
+      .tooltip(
+        `${space.name || "Space"} · ${label} (${p.terminal}) · Drag onto another space on the same machine to move · Double-click to rename, right-click for menu`
+      )
+      .on_hover((over, cx) => {
+        if (over) this.hoveredAgent = key;
+        else if (this.hoveredAgent === key) this.hoveredAgent = null;
+        cx.notify();
+      })
+      .on_mouse_down("left", (e, cx) => {
+        if (e.click_count === 2) {
+          this.dragTerminal = null;
+          this.dropTargetSpace = null;
+          cx.stop_propagation();
+          this.openAgentRename(menuTarget);
+          return;
+        }
+        this.dragTerminal = {
+          terminal: p.terminal,
+          spaceId: space.id,
+          machine: space.machine ?? "",
+          label,
+          moved: false,
+        };
+      })
+      .on_mouse_move((_e, cx) => {
+        if (
+          this.dragTerminal &&
+          this.dragTerminal.terminal === p.terminal &&
+          !this.dragTerminal.moved
+        ) {
+          this.dragTerminal.moved = true;
+          cx.notify();
+        }
+      })
+      .on_mouse_down("right", (_e, cx) => {
+        cx.stop_propagation();
+        this.openAgentMenu(menuTarget);
+      })
+      .on_click((_e, cx) => {
+        if (this.dragTerminal?.moved) {
+          this.dragTerminal = null;
+          this.dropTargetSpace = null;
+          cx.notify();
+          return;
+        }
+        this.dragTerminal = null;
+        run("pane.focus", { pane: p.pane });
+      })
+      .child(shellPic)
+      .child(
+        div()
+          .flex_1()
+          .min_w(0)
+          .truncate()
+          .text_size(11.5)
+          .text_color(p.focused ? t.foreground : t.muted)
+          .child(label)
+      )
+      .when(isHovered, (row) =>
+        row.child(
+          h_flex()
+            .id(`cc-shell-menu-btn-${p.pane}`)
+            .size(18)
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .rounded(4)
+            .text_size(12)
+            .font_bold()
+            .text_color(t.muted)
+            .hover((s) => s.bg(t.raised).text_color(t.foreground))
+            .tooltip("Terminal actions (Rename, Split, Close)")
+            .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+            .on_click((_e, cx) => {
+              cx.stop_propagation();
+              this.openAgentMenu(menuTarget);
+            })
+            .child("⋮")
+        )
+      )
+      .when(!isHovered, (row) =>
+        row.child(
+          div()
+            .flex_none()
+            .text_size(9.5)
+            .text_color(t.dim)
+            .child(p.terminal ?? "")
+        )
+      );
+  }
+
   renderFooter(t) {
     const activeSpace = spaces().find((s) => s.active);
     const machine = activeSpace?.machine ?? null;
@@ -1175,11 +1331,16 @@ export default class CommandRail extends View {
     this.trackAgents(agentList, now);
 
     const tabMap = new Map();
+    const tabToSpace = new Map();
     for (const s of spaceList) {
-      for (const tab of s.tabs ?? []) tabMap.set(tab.id, tab);
+      for (const tab of s.tabs ?? []) {
+        tabMap.set(tab.id, tab);
+        tabToSpace.set(tab.id, s);
+      }
     }
     const paneMap = new Map(paneList.map((p) => [p.pane, p]));
     const agentByAddr = new Map(agentList.map((a) => [a.address, a]));
+    const agentPaneIds = new Set(agentList.map((a) => a.pane));
 
     const childrenByParent = new Map();
     for (const term of allTerminals) {
@@ -1218,6 +1379,23 @@ export default class CommandRail extends View {
       agentsBySpace.get(a.space).push(a);
     }
 
+    const shellsBySpace = new Map();
+    const launcherSpaces = new Set();
+    for (const p of paneList) {
+      const ownerSpace = tabToSpace.get(p.tab);
+      if (!ownerSpace) continue;
+      if (p.mod === "cc-space-home") {
+        launcherSpaces.add(ownerSpace.id);
+        continue;
+      }
+      if (!p.terminal) continue;
+      if (agentPaneIds.has(p.pane) || agentByAddr.has(p.terminal) || nestedAddrs.has(p.terminal)) {
+        continue;
+      }
+      if (!shellsBySpace.has(ownerSpace.id)) shellsBySpace.set(ownerSpace.id, []);
+      shellsBySpace.get(ownerSpace.id).push(p);
+    }
+
     // Collect NEEDS YOU items
     const blockedItems = [];
     for (const a of agentList) {
@@ -1254,17 +1432,27 @@ export default class CommandRail extends View {
     }
     blockedItems.sort((a, b) => a.since - b.since);
 
-    // Filter spaces/agents when search query is active
-    const matchesSpace = (s, git, list) => {
+    // Filter spaces/agents/shells when search query is active
+    const matchesSpace = (s, git, list, shells) => {
       if (!query) return true;
       const hay = [s.name, s.branch, git?.branch, git?.repoName, s.machine, s.folder]
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
       if (hay.includes(query)) return true;
-      return list.some((a) => {
-        const task = agentTaskLabel(a, tabMap, paneMap);
-        return `${task} ${a.address} ${a.program?.name ?? ""}`.toLowerCase().includes(query);
+      if (
+        list.some((a) => {
+          const task = agentTaskLabel(a, tabMap, paneMap);
+          return `${task} ${a.address} ${a.program?.name ?? ""}`.toLowerCase().includes(query);
+        })
+      ) {
+        return true;
+      }
+      return shells.some((p) => {
+        const label = shellTaskLabel(p, tabMap.get(p.tab));
+        return `${label} ${p.terminal ?? ""} ${p.program?.name ?? ""}`
+          .toLowerCase()
+          .includes(query);
       });
     };
 
@@ -1385,13 +1573,21 @@ export default class CommandRail extends View {
 
       for (const g of bucketGroups) {
         const visibleSpaces = g.spaces.filter(({ space, git }) =>
-          matchesSpace(space, git, agentsBySpace.get(space.id) ?? [])
+          matchesSpace(
+            space,
+            git,
+            agentsBySpace.get(space.id) ?? [],
+            shellsBySpace.get(space.id) ?? []
+          )
         );
         if (!visibleSpaces.length) continue;
 
         const groupFolded = !query && this.collapsedGroups.has(g.key);
         const groupAgentCount = visibleSpaces.reduce(
-          (sum, { space }) => sum + (agentsBySpace.get(space.id)?.length ?? 0),
+          (sum, { space }) =>
+            sum +
+            (agentsBySpace.get(space.id)?.length ?? 0) +
+            (shellsBySpace.get(space.id)?.length ?? 0),
           0
         );
 
@@ -1444,6 +1640,9 @@ export default class CommandRail extends View {
           const spaceAgents = [...(agentsBySpace.get(space.id) ?? [])].sort(
             (a, b) => urgency(b.status) - urgency(a.status) || b.seq - a.seq
           );
+          const spaceShells = shellsBySpace.get(space.id) ?? [];
+          const hasChildren = spaceAgents.length + spaceShells.length > 0;
+          const isEmptyLauncher = !hasChildren && launcherSpaces.has(space.id);
           const spaceFolded = !query && this.collapsedSpaces.has(space.id);
           const isLinked = Boolean(git?.linked);
           const branchLabel = git?.branch || space.branch || "";
@@ -1557,6 +1756,23 @@ export default class CommandRail extends View {
                   .text_color(space.active ? t.foreground : t.muted)
                   .child(displayName)
               )
+              .when(isEmptyLauncher && !showBranchTail && !isHovered, (el) =>
+                el.child(
+                  div()
+                    .flex_none()
+                    .px(5)
+                    .h(15)
+                    .flex()
+                    .items_center()
+                    .rounded(3)
+                    .bg(t.surface)
+                    .border(1)
+                    .border_color(t.border)
+                    .text_size(9)
+                    .text_color(t.dim)
+                    .child("empty")
+                )
+              )
               .when(showBranchTail && !isHovered, (el) =>
                 el.child(
                   div()
@@ -1604,7 +1820,7 @@ export default class CommandRail extends View {
                     .child("⋮")
                 )
               )
-              .when(spaceAgents.length > 0, (el) =>
+              .when(hasChildren, (el) =>
                 el.child(
                   div()
                     .id(`cc-space-fold-${space.id}`)
@@ -1650,6 +1866,11 @@ export default class CommandRail extends View {
               )) {
                 treeRows.push(rowEl);
               }
+            }
+            for (const p of spaceShells) {
+              treeRows.push(
+                this.renderShellRow(t, p, tabMap.get(p.tab), space, compact)
+              );
             }
           }
         }

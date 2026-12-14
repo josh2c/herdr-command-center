@@ -242,10 +242,47 @@ export default class CommandPaneHeader extends View {
     const p = all.find((x) => x.pane === pane);
     if (!p) return div();
 
+    const isLauncher = p.mod === "cc-space-home";
     const background = p.program_background;
     const t = background ? programInk(base, background) : base;
-    const { tab } = findTabForPane(p.tab);
+    const { space, tab } = findTabForPane(p.tab);
     const sameTabCount = all.filter((x) => x.tab === p.tab).length;
+
+    if (isLauncher) {
+      return h_flex()
+        .id(`cc-pane-head-${pane}`)
+        .size_full()
+        .px(10)
+        .gap(7)
+        .items_center()
+        .bg(t.surface)
+        .border_b(1)
+        .border_color(t.border)
+        .text_size(10.5)
+        .on_click(() => run("pane.focus", { pane }))
+        .child(
+          svg("mods/workspace-chrome/folder-plus.svg")
+            .size(13)
+            .flex_none()
+            .text_color(t.accent)
+        )
+        .child(
+          div()
+            .flex_none()
+            .font_semibold()
+            .text_color(t.foreground)
+            .child(`${(space?.name || "NEW SPACE").toUpperCase()} · LAUNCHER`)
+        )
+        .child(
+          div()
+            .flex_1()
+            .min_w(0)
+            .truncate()
+            .text_size(10)
+            .text_color(t.dim)
+            .child("Pick an agent, open a terminal, or drag a session onto this space")
+        );
+    }
 
     const rawTitle =
       p.title && p.title !== p.terminal && !/^t\d+$/.test(p.title) ? p.title.trim() : null;

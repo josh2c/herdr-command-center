@@ -1,5 +1,6 @@
 {
   "layout:command-center": {
+    "ctrl-shift-n": "cc-tabs.new_space",
     "ctrl-shift-i": "layout.toggle:inspector",
     "ctrl-shift-m": "layout.toggle:board",
     "alt-shift-b": "cc-board.toggle_view",

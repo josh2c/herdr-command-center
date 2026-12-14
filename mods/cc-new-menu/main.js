@@ -311,7 +311,14 @@ export default class CCNewMenu extends View {
           "space",
           div().w(14).child("+"),
           "New space",
-          () => run("space.new", { machine: where }),
+          () => {
+            setShared("cc.pendingNewSpace", {
+              beforeIds: spaces().map((s) => s.id),
+              machine: where,
+              at: Date.now(),
+            });
+            run("space.new", { machine: where });
+          },
           shortcut("space.new")
         )
       )
