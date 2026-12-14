@@ -680,14 +680,6 @@ export default class FirmOffice extends View {
               .child("THE FIRM")
               .child(div().w(7).h(3).rounded(1).bg(t.accent))
           )
-          .child(
-            div()
-              .text_size(9.5)
-              .text_color(t.dim)
-              .child(
-                `${counts.working} BULLPEN · ${counts.blocked} PARTNER REVIEW · ${counts.lounge} LOUNGE`
-              )
-          )
       )
       .child(
         h_flex()
@@ -717,26 +709,6 @@ export default class FirmOffice extends View {
               )
               .on_click(() => this.toggleBigMode())
               .child(this.isBigMode() ? "Compact ⤡" : "Big Office ⤢")
-          )
-          .child(
-            h_flex()
-              .id("cc-office-corner-toggle")
-              .h(22)
-              .px(8)
-              .gap(4)
-              .items_center()
-              .rounded(5)
-              .bg(this.isCornerVisible() ? alpha(t.accent, "28") : t.chrome)
-              .border(1)
-              .border_color(this.isCornerVisible() ? t.accent : t.border)
-              .text_size(10.5)
-              .font_medium()
-              .text_color(this.isCornerVisible() ? t.accent : t.muted)
-              .hover((s) => s.bg(t.hover).text_color(t.foreground))
-              .cursor_pointer()
-              .tooltip("Show/hide bottom-right Corner PiP office over terminals")
-              .on_click(() => this.toggleCorner())
-              .child(this.isCornerVisible() ? "Corner On" : "Corner PiP")
           )
           .child(
             h_flex()

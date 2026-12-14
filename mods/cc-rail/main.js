@@ -1193,115 +1193,103 @@ export default class CommandRail extends View {
   }
 
   renderFooter(t) {
-    const activeSpace = spaces().find((s) => s.active);
-    const machine = activeSpace?.machine ?? null;
     const isDark = settings().dark !== false;
-    const agentCount = agents().length;
     const { app, mode } = updates();
     const hasUpdate = Boolean(
       app.ready || (app.available && !(mode === "auto" && app.downloading))
     );
 
-    const actionRow = (id, iconPath, label, onClick, badge = false) =>
+    const iconBtn = (id, iconPath, tip, onClick, badge = false) =>
       h_flex()
         .id(id)
-        .h(24)
-        .px(10)
-        .gap(8)
+        .size(24)
+        .flex_none()
         .items_center()
-        .text_size(9.5)
-        .font_medium()
+        .justify_center()
+        .rounded(4)
         .text_color(t.muted)
         .hover((s) => s.bg(t.hover).text_color(t.foreground))
         .cursor_pointer()
+        .tooltip(tip)
         .on_click(onClick)
-        .child(svg(iconPath).size(11).flex_none().text_color(t.dim))
-        .child(div().flex_1().min_w(0).truncate().child(label))
+        .child(svg(iconPath).size(12))
         .when(badge, (el) => el.child(div().size(5).rounded_full().bg(t.accent)));
 
-    return v_flex()
+    return h_flex()
       .flex_none()
-      .bg(t.chrome)
+      .h(32)
+      .px(8)
+      .gap(6)
+      .items_center()
+      .justify_between()
+      .bg(t.surface)
       .border_t(1)
       .border_color(t.border)
       .child(
-        v_flex()
-          .py(4)
-          .gap(1)
+        h_flex()
+          .id("cc-act-new-term")
+          .h(22)
+          .px(8)
+          .gap(5)
+          .items_center()
+          .rounded(4)
+          .bg(alpha(t.accent, "22"))
+          .border(1)
+          .border_color(alpha(t.accent, "66"))
+          .text_size(10.5)
+          .font_semibold()
+          .text_color(t.accent)
+          .hover((s) => s.bg(alpha(t.accent, "36")))
+          .cursor_pointer()
+          .tooltip("New named terminal or agent")
+          .on_click(() =>
+            openOverlay({
+              mod: "cc-new-menu",
+              kind: "popup",
+              width: 310,
+              height: 620,
+              props: { machine: "" },
+            })
+          )
+          .child(svg("mods/workspace-chrome/plus.svg").size(11))
+          .child("New")
+      )
+      .child(
+        h_flex()
+          .gap(2)
+          .items_center()
           .child(
-            actionRow("cc-act-new-space", "mods/workspace-chrome/folder.svg", "NEW SPACE", (_e, cx) =>
-              this.startNewSpace("", cx)
+            iconBtn(
+              "cc-rail-machine",
+              "mods/workspace-chrome/server.svg",
+              "Machines",
+              () =>
+                openOverlay({
+                  mod: "sheet-side",
+                  kind: "popup",
+                  width: 220,
+                  height: 320,
+                  props: { menu: "machines" },
+                })
             )
           )
           .child(
-            actionRow("cc-act-new-term", "mods/workspace-chrome/plus.svg", "NEW TERMINAL", () =>
-              openOverlay({
-                mod: "cc-new-menu",
-                kind: "popup",
-                width: 310,
-                height: 620,
-                props: { machine: "" },
-              })
-            )
-          )
-          .child(
-            actionRow(
+            iconBtn(
               "cc-rail-settings",
               "mods/workspace-chrome/settings.svg",
-              "SETTINGS",
+              "Settings",
               () => run("app.settings"),
               hasUpdate
             )
           )
           .child(
-            actionRow("cc-rail-machine", "mods/workspace-chrome/server.svg", "MACHINES", () =>
-              openOverlay({
-                mod: "sheet-side",
-                kind: "popup",
-                width: 220,
-                height: 320,
-                props: { menu: "machines" },
-              })
-            )
-          )
-      )
-      .child(
-        h_flex()
-          .h(26)
-          .px(10)
-          .gap(6)
-          .items_center()
-          .justify_between()
-          .border_t(1)
-          .border_color(t.border)
-          .bg(t.surface)
-          .child(
-            h_flex()
-              .gap(5)
-              .min_w(0)
-              .items_center()
-              .text_size(9.5)
-              .text_color(t.dim)
-              .child(
-                svg(`mods/workspace-chrome/${machine ? "server" : "monitor"}.svg`)
-                  .size(11)
-                  .flex_none()
-              )
-              .child(
-                div()
-                  .min_w(0)
-                  .truncate()
-                  .child(`${machine ?? "This computer"} · ${agentCount} ${agentCount === 1 ? "agent" : "agents"}`)
-              )
-          )
-          .child(
             h_flex()
               .id("cc-rail-theme")
-              .h(18)
+              .h(20)
               .px(5)
               .flex_none()
               .items_center()
-              .rounded(2)
+              .rounded(3)
               .border(1)
               .border_color(t.border)
               .text_size(9)
@@ -1582,60 +1570,6 @@ export default class CommandRail extends View {
         );
         if (!visibleSpaces.length) continue;
 
-        const groupFolded = !query && this.collapsedGroups.has(g.key);
-        const groupAgentCount = visibleSpaces.reduce(
-          (sum, { space }) =>
-            sum +
-            (agentsBySpace.get(space.id)?.length ?? 0) +
-            (shellsBySpace.get(space.id)?.length ?? 0),
-          0
-        );
-
-        treeRows.push(
-          h_flex()
-            .id(`cc-grp-${g.key}`)
-            .h(22)
-            .px(6)
-            .mt(treeRows.length ? 5 : 2)
-            .gap(5)
-            .flex_none()
-            .items_center()
-            .rounded(5)
-            .text_size(10.5)
-            .font_semibold()
-            .text_color(t.dim)
-            .hover((s) => s.bg(t.hover).text_color(t.muted))
-            .cursor_pointer()
-            .on_click((_e, cx) => {
-              if (groupFolded) this.collapsedGroups.delete(g.key);
-              else this.collapsedGroups.add(g.key);
-              this.saveCollapsed();
-              cx.notify();
-            })
-            .child(
-              svg(`mods/workspace-chrome/chevron-${groupFolded ? "right" : "down"}.svg`)
-                .size(10)
-                .flex_none()
-            )
-            .child(
-              svg(`mods/workspace-chrome/${g.isRepo ? "git-branch" : "folder"}.svg`)
-                .size(11)
-                .flex_none()
-            )
-            .child(div().flex_1().min_w(0).truncate().child(g.title))
-            .when(groupAgentCount > 0, (el) =>
-              el.child(
-                div()
-                  .flex_none()
-                  .text_size(10)
-                  .text_color(t.dim)
-                  .child(String(groupAgentCount))
-              )
-            )
-        );
-
-        if (groupFolded) continue;
-
         for (const { space, git } of visibleSpaces) {
           const spaceAgents = [...(agentsBySpace.get(space.id) ?? [])].sort(
             (a, b) => urgency(b.status) - urgency(a.status) || b.seq - a.seq
@@ -1651,7 +1585,10 @@ export default class CommandRail extends View {
               ? branchLabel
               : space.name || "Space";
           const showBranchTail =
-            Boolean(branchLabel) && branchLabel !== displayName && !isLinked;
+            Boolean(branchLabel) &&
+            branchLabel !== displayName &&
+            !/^\(?detached\)?$/i.test(branchLabel) &&
+            !isLinked;
           const avatarCol = spaceAvatarColor(space.id, displayName);
           const isHovered = this.hoveredSpace === space.id;
           const canDropHere =
@@ -1847,9 +1784,6 @@ export default class CommandRail extends View {
               )
           );
 
-          const pills = this.renderTabPills(t, space);
-          if (pills) treeRows.push(pills);
-
           if (!spaceFolded) {
             for (const a of spaceAgents) {
               const task = agentTaskLabel(a, tabMap, paneMap);
@@ -1911,19 +1845,21 @@ export default class CommandRail extends View {
                   .child(String(spaceList.length))
               )
           )
-          .child(
-            h_flex()
-              .id("cc-new-space")
-              .size(20)
-              .items_center()
-              .justify_center()
-              .rounded(4)
-              .text_color(t.dim)
-              .hover((s) => s.bg(t.hover).text_color(t.foreground))
-              .cursor_pointer()
-              .tooltip("New named space")
-              .on_click((_e, cx) => this.startNewSpace("", cx))
-              .child(svg("mods/workspace-chrome/plus.svg").size(13))
+          .when(!showMachines, (el) =>
+            el.child(
+              h_flex()
+                .id("cc-new-space")
+                .size(20)
+                .items_center()
+                .justify_center()
+                .rounded(4)
+                .text_color(t.dim)
+                .hover((s) => s.bg(t.hover).text_color(t.foreground))
+                .cursor_pointer()
+                .tooltip("New named space")
+                .on_click((_e, cx) => this.startNewSpace("", cx))
+                .child(svg("mods/workspace-chrome/plus.svg").size(13))
+            )
           )
       )
       .when(this.creatingSpace, (el) => {

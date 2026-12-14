@@ -124,7 +124,7 @@ export default class CommandTabs extends View {
     } else if (mode === "split") {
       run("layout.show", { id: "board" });
       run("layout.show", { id: "terminals" });
-      run("layout.select", { stack: "board", child: "view-board" });
+      run("layout.select", { stack: "board", child: "view-office" });
       run("layout.resize", { id: "board", weight: 2 });
       run("layout.resize", { id: "terminals", weight: 3 });
     } else if (mode === "terminal") {
@@ -132,10 +132,8 @@ export default class CommandTabs extends View {
       run("layout.show", { id: "terminals" });
     } else if (mode === "office") {
       run("layout.show", { id: "board" });
-      run("layout.show", { id: "terminals" });
       run("layout.select", { stack: "board", child: "view-office" });
-      run("layout.resize", { id: "board", weight: 2 });
-      run("layout.resize", { id: "terminals", weight: 3 });
+      run("layout.hide", { id: "terminals" });
     }
   }
 
@@ -321,14 +319,10 @@ export default class CommandTabs extends View {
 
     const currentMode = boardHidden
       ? "terminal"
-      : boardActive === "view-office"
-      ? "office"
       : termsHidden
-      ? "board"
+      ? "office"
       : "split";
 
-    const boardView = shared("cc.board.view") ?? "board";
-    const scope = shared("cc.board.scope") ?? "all";
     const cornerOn = shared("cc.office.corner") === true;
 
     const spaceList = spaces();
@@ -336,7 +330,6 @@ export default class CommandTabs extends View {
     this.syncPendingNewSpace(spaceList, paneList);
     const agentList = agents();
     const blocked = agentList.filter((a) => a.status === "blocked");
-    const working = agentList.filter((a) => a.status === "working");
 
     const macLights = w?.platform === "macos" && w?.titlebar === "none" && !w?.fullscreen;
     const isWindows = w?.platform === "windows";
@@ -387,21 +380,6 @@ export default class CommandTabs extends View {
                   .child("COMMAND CENTER")
               )
           )
-          .child(
-            h_flex()
-              .id("cc-palette-btn")
-              .size(20)
-              .items_center()
-              .justify_center()
-              .rounded(3)
-              .text_color(t.muted)
-              .hover((s) => s.bg(t.hover).text_color(t.foreground))
-              .cursor_pointer()
-              .tooltip("Command Palette (Ctrl+Shift+P)")
-              .on_mouse_down("left", stop)
-              .on_click(() => run("app.palette"))
-              .child(svg("mods/workspace-chrome/search.svg").size(12))
-          )
       )
       // Sidebar toggle
       .child(
@@ -414,27 +392,17 @@ export default class CommandTabs extends View {
           !sidebarHidden
         )
       )
-      // Mode switcher: BOARD | SPLIT | TERMINAL | OFFICE
+      // Mode switcher: TERMINAL | SPLIT | OFFICE
       .child(
         this.groupBox(t, [
-          this.segBtn(t, "cc-mode-board", "BOARD", currentMode === "board", () => this.setWorkspaceMode("board"), "Full-screen Board / Table"),
-          this.segBtn(t, "cc-mode-split", "SPLIT", currentMode === "split", () => this.setWorkspaceMode("split"), "40/60 Board + Terminals"),
           this.segBtn(t, "cc-mode-terminal", "TERMINAL", currentMode === "terminal", () => this.setWorkspaceMode("terminal"), "Full-screen Terminals"),
-          this.segBtn(t, "cc-mode-office", "OFFICE", currentMode === "office", () => this.setWorkspaceMode("office"), "Startup Firm Office & Roster"),
+          this.segBtn(t, "cc-mode-split", "SPLIT", currentMode === "split", () => this.setWorkspaceMode("split"), "Office + Terminals split"),
+          this.segBtn(t, "cc-mode-office", "OFFICE", currentMode === "office", () => this.setWorkspaceMode("office"), "Full-screen Firm Office & Roster"),
         ])
-      )
-      // Sub-view toggle when on Board / Split: CARDS | TABLE
-      .when(currentMode === "board" || currentMode === "split", (el) =>
-        el.child(
-          this.groupBox(t, [
-            this.segBtn(t, "cc-sub-cards", "CARDS", boardView === "board", () => setShared("cc.board.view", "board"), "Kanban Board view"),
-            this.segBtn(t, "cc-sub-table", "TABLE", boardView === "list", () => setShared("cc.board.view", "list"), "Linear Table view"),
-          ])
-        )
       )
       // Spacer
       .child(div().flex_1())
-      // Telemetry readout + blocked jump pill
+      // Blocked jump pill (only when an agent needs attention)
       .when(blocked.length > 0, (el) =>
         el.child(
           h_flex()
@@ -466,22 +434,7 @@ export default class CommandTabs extends View {
             .child(`${blocked.length} NEEDS YOU`)
         )
       )
-      .child(
-        div()
-          .flex_none()
-          .px(4)
-          .text_size(9.5)
-          .text_color(t.dim)
-          .child(`${agentList.length} AGENTS / ${spaceList.length} SPACES`)
-      )
-      // Scope toggle: THIS SPACE | ALL SPACES
-      .child(
-        this.groupBox(t, [
-          this.segBtn(t, "cc-scope-space", "THIS SPACE", scope === "space", () => setShared("cc.board.scope", "space"), "Show active space agents only"),
-          this.segBtn(t, "cc-scope-all", "ALL SPACES", scope !== "space", () => setShared("cc.board.scope", "all"), "Show agents across all spaces"),
-        ])
-      )
-      // Corner Mini-PiP Office toggle
+      // Corner Mini-PiP Office toggle (single source of truth)
       .child(
         this.groupBox(t, [
           this.segBtn(
@@ -495,39 +448,18 @@ export default class CommandTabs extends View {
           ),
         ])
       )
-      // Right Inspector direct drawer buttons (Cerebro-style)
+      // Single Right Inspector toggle (tabs live inside the Inspector bar)
       .child(
-        this.groupBox(
-          t,
-          INSPECTOR_TABS.map((tab) =>
-            this.segBtn(
-              t,
-              `cc-top-${tab.id}`,
-              tab.label,
-              !inspectorHidden && activeInspector === tab.id,
-              () => this.toggleInspectorTab(tab.id, inspectorHidden, activeInspector),
-              tab.tip
-            )
-          )
-        )
-      )
-      // LIVE status dot
-      .child(
-        h_flex()
-          .flex_none()
-          .pl(4)
-          .gap(4)
-          .items_center()
-          .text_size(9.5)
-          .font_semibold()
-          .text_color(working.length > 0 ? t.working : t.done)
-          .child(
-            div()
-              .size(5)
-              .rounded_full()
-              .bg(working.length > 0 ? t.working : t.done)
-          )
-          .child("LIVE")
+        this.groupBox(t, [
+          this.segBtn(
+            t,
+            "cc-toggle-inspector",
+            "INSPECTOR",
+            !inspectorHidden,
+            () => run("layout.toggle", { id: "inspector" }),
+            inspectorHidden ? "Show Right Inspector (Ctrl+Shift+I)" : "Hide Right Inspector (Ctrl+Shift+I)"
+          ),
+        ])
       )
       // OS window buttons (Windows / Linux)
       .when(Boolean(w?.buttons), (el) =>
