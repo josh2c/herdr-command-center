@@ -9,7 +9,7 @@ New-Item -ItemType Directory -Force -Path (Join-Path $HerdrHome "layouts"), (Joi
 # 1. Copy layout + SVG preview + obsidian theme
 Copy-Item -Force (Join-Path $RepoDir "layouts\command-center.json") (Join-Path $HerdrHome "layouts\command-center.json")
 Copy-Item -Force (Join-Path $RepoDir "layouts\command-center.svg") (Join-Path $HerdrHome "layouts\command-center.svg")
-Copy-Item -Force (Join-Path $RepoDir "themes\command-center.json") (Join-Path $HerdrHome "themes\command-center.json")
+Copy-Item -Force (Join-Path $RepoDir "themes\*.json") (Join-Path $HerdrHome "themes")
 
 # 2. Copy all cc-* mods
 Get-ChildItem -Path (Join-Path $RepoDir "mods") -Directory -Filter "cc-*" | ForEach-Object {
